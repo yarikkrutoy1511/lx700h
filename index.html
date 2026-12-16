@@ -1,0 +1,2640 @@
+<!DOCTYPE html>
+<html lang="ru" data-chapter="front">
+<head>
+  <!--
+    LEXUS LX 570 — STAGE 02 · IMMERSIVE STORY
+    Run from this folder:  python -m http.server 8765
+    Then open:            http://127.0.0.1:8765/
+    Required next to this file: lexus.glb (already included, loaded with GLTFLoader)
+  -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#060504">
+  <meta name="description" content="LEXUS LX 570. Непревзойденная мощь. Интерактивная 3D-презентация: двигатель V8 5.7, постоянный полный привод, пневмоподвеска и премиальный кожаный интерьер.">
+  <title>LEXUS LX 570 — Непревзойденная мощь</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23060504'/%3E%3Ccircle cx='32' cy='32' r='24' fill='none' stroke='%23e3b27e' stroke-width='2'/%3E%3Ctext x='32' y='38' text-anchor='middle' font-family='Arial' font-weight='700' font-size='16' fill='%23f3ece2'%3ELX%3C/text%3E%3C/svg%3E">
+  <script>if ('scrollRestoration' in history) history.scrollRestoration = 'manual';</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@200;300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    /* ═══════════════════════════════════════════════════════════════════
+       LEXUS LX — STAGE 01 / CAMERA STUDY
+       Single-file layout. Styles are intentionally kept in one place:
+       the 3D canvas handles the hero, CSS handles typography and HUD.
+       ═══════════════════════════════════════════════════════════════════ */
+
+    :root {
+      --bg: #050403;
+      --ink: #f3ece2;
+      --ink-dim: rgba(243, 236, 226, 0.52);
+      --ink-faint: rgba(243, 236, 226, 0.28);
+      --line: rgba(243, 236, 226, 0.13);
+      --gold: #e3b27e;
+      --gold-soft: #c89462;
+      --gold-deep: #8f5e3a;
+      --pad-x: clamp(22px, 4.4vw, 76px);
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      background: var(--bg);
+      scrollbar-color: rgba(227, 178, 126, 0.32) transparent;
+      scrollbar-width: thin;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Manrope", "Segoe UI", system-ui, -apple-system, sans-serif;
+      font-weight: 400;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+    }
+
+    body.is-loading { overflow: hidden; }
+    ::selection { background: rgba(227, 178, 126, 0.28); color: #fffaf2; }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #070605; }
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, rgba(227, 178, 126, 0.55), rgba(143, 94, 58, 0.35));
+      border-radius: 20px;
+    }
+
+    button, a { -webkit-tap-highlight-color: transparent; }
+    button { font: inherit; color: inherit; }
+
+    .sr-only {
+      position: absolute !important;
+      width: 1px; height: 1px;
+      margin: -1px; padding: 0; border: 0;
+      overflow: hidden; clip: rect(0 0 0 0);
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    /* ───────────────────────── Backdrop ───────────────────────── */
+
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      background:
+        radial-gradient(120% 92% at 69% 34%, rgba(123, 72, 38, 0.25) 0%, rgba(78, 44, 24, 0.12) 28%, transparent 58%),
+        radial-gradient(86% 76% at 14% 64%, rgba(49, 70, 82, 0.16) 0%, transparent 64%),
+        linear-gradient(180deg, #0b0806 0%, #080605 36%, #050403 66%, #040302 100%);
+    }
+
+    .backdrop__word {
+      position: absolute;
+      left: 54%;
+      top: 4.2vh;
+      z-index: 0;
+      margin: 0;
+      font-size: clamp(16rem, 31.5vw, 42rem);
+      font-weight: 800;
+      line-height: 0.8;
+      letter-spacing: -0.095em;
+      white-space: nowrap;
+      user-select: none;
+      color: transparent;
+      background: linear-gradient(180deg,
+        rgba(247, 226, 200, 0.145) 0%,
+        rgba(236, 207, 174, 0.075) 36%,
+        rgba(236, 207, 174, 0.022) 68%,
+        rgba(236, 207, 174, 0) 94%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      transform: translate3d(calc(-50% + var(--word-x, 0px)), var(--word-y, 0px), 0) scale(var(--word-scale, 1));
+      transform-origin: 50% 40%;
+      will-change: transform, opacity;
+      pointer-events: none;
+    }
+
+    .backdrop__word::after {
+      content: attr(data-word);
+      position: absolute;
+      inset: 0;
+      color: transparent;
+      -webkit-text-stroke: 1px rgba(241, 219, 191, 0.055);
+      background: none;
+    }
+
+    .backdrop__glow {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      will-change: transform, opacity;
+      transition: opacity 1.4s ease, transform 1.8s var(--ease-out);
+    }
+
+    .backdrop__glow--warm {
+      left: 36%;
+      top: 4%;
+      width: 64vw;
+      height: 64vw;
+      background: radial-gradient(circle,
+        rgba(222, 133, 68, 0.2) 0%,
+        rgba(156, 84, 42, 0.11) 27%,
+        rgba(94, 48, 25, 0.045) 49%,
+        transparent 70%);
+      filter: blur(10px);
+      animation: glow-drift 15s ease-in-out infinite alternate;
+      opacity: 0.9;
+    }
+
+    .backdrop__glow--cool {
+      left: -18%;
+      top: 22%;
+      width: 54vw;
+      height: 54vw;
+      background: radial-gradient(circle,
+        rgba(93, 131, 151, 0.15) 0%,
+        rgba(55, 82, 98, 0.07) 36%,
+        transparent 69%);
+      filter: blur(16px);
+      animation: glow-drift-cool 19s ease-in-out infinite alternate;
+      opacity: 0.8;
+    }
+
+    .backdrop__beam {
+      position: absolute;
+      left: 57%;
+      top: -34vh;
+      width: 80vw;
+      height: 110vh;
+      transform: translateX(-50%) rotate(-13deg);
+      background: conic-gradient(from 166deg at 50% 0%,
+        transparent 0deg,
+        rgba(255, 214, 166, 0.06) 13deg,
+        rgba(255, 214, 166, 0.018) 18deg,
+        transparent 27deg);
+      filter: blur(12px);
+      opacity: 0.8;
+      pointer-events: none;
+    }
+
+    .backdrop::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0;
+      top: 57%;
+      height: 1px;
+      background: linear-gradient(90deg,
+        transparent 0%,
+        rgba(224, 177, 128, 0.09) 26%,
+        rgba(240, 211, 175, 0.2) 54%,
+        rgba(224, 177, 128, 0.06) 81%,
+        transparent 100%);
+      opacity: 0.42;
+    }
+
+    @keyframes glow-drift {
+      from { transform: translate3d(-3%, -1%, 0) scale(1); }
+      to   { transform: translate3d(3%, 2.5%, 0) scale(1.07); }
+    }
+    @keyframes glow-drift-cool {
+      from { transform: translate3d(-2%, 1%, 0) scale(1.03); }
+      to   { transform: translate3d(3%, -2%, 0) scale(0.96); }
+    }
+
+    /* ───────────────────────── WebGL stage ───────────────────────── */
+
+    #webgl {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+      touch-action: pan-y;
+    }
+
+    .grain {
+      position: fixed;
+      inset: -120px;
+      z-index: 9;
+      pointer-events: none;
+      opacity: 0.045;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='0.85'/%3E%3C/svg%3E");
+      background-size: 240px 240px;
+      will-change: transform;
+      animation: grain-shift 0.32s steps(2) infinite;
+    }
+
+    .cinema {
+      position: fixed;
+      inset: 0;
+      z-index: 8;
+      pointer-events: none;
+      background:
+        linear-gradient(180deg, rgba(4, 3, 2, 0.68) 0%, rgba(4, 3, 2, 0.18) 12%, transparent 24%, transparent 71%, rgba(4, 3, 2, 0.52) 91%, rgba(4, 3, 2, 0.84) 100%),
+        radial-gradient(ellipse 104% 100% at 50% 48%, transparent 48%, rgba(2, 1, 1, 0.4) 82%, rgba(2, 1, 1, 0.72) 100%);
+    }
+
+    @keyframes grain-shift {
+      0%   { transform: translate3d(0, 0, 0); }
+      25%  { transform: translate3d(-2%, 1.5%, 0); }
+      50%  { transform: translate3d(1.5%, -2%, 0); }
+      75%  { transform: translate3d(-1%, -1%, 0); }
+      100% { transform: translate3d(2%, 1%, 0); }
+    }
+
+    /* ───────────────────────── Fixed UI shell ───────────────────────── */
+
+    .topbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 30px var(--pad-x) 26px;
+      pointer-events: none;
+    }
+
+    .topbar::before {
+      content: "";
+      position: absolute;
+      left: var(--pad-x);
+      right: var(--pad-x);
+      top: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(243, 236, 226, 0.09) 18%, rgba(243, 236, 226, 0.09) 82%, transparent);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 13px;
+      color: var(--ink);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .brand__glyph {
+      display: grid;
+      place-items: center;
+      width: 27px;
+      height: 27px;
+      border: 1px solid rgba(227, 178, 126, 0.56);
+      border-radius: 50%;
+      color: var(--gold);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      line-height: 1;
+      box-shadow: inset 0 0 14px rgba(227, 178, 126, 0.08), 0 0 18px rgba(227, 178, 126, 0.08);
+    }
+
+    .brand__name {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.44em;
+      line-height: 1;
+    }
+
+    .brand__rule { width: 1px; height: 15px; background: rgba(243, 236, 226, 0.2); }
+
+    .brand__model {
+      font-size: 12px;
+      font-weight: 300;
+      letter-spacing: 0.3em;
+      color: var(--gold);
+      line-height: 1;
+    }
+
+    .topbar__center {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      color: var(--ink-dim);
+      font-size: 9px;
+      font-weight: 500;
+      letter-spacing: 0.32em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .topbar__center i { display: block; width: 22px; height: 1px; background: rgba(227, 178, 126, 0.46); }
+
+    .topbar__status {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--ink-dim);
+      font-size: 9px;
+      font-weight: 500;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .topbar__dot {
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 0 3px rgba(227, 178, 126, 0.1), 0 0 14px rgba(227, 178, 126, 0.75);
+      animation: status-pulse 2.6s ease-in-out infinite;
+    }
+
+    @keyframes status-pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.76); }
+    }
+
+    /* ───────────────────────── Camera rail ───────────────────────── */
+
+    .rail {
+      position: fixed;
+      right: clamp(20px, 3vw, 46px);
+      top: 50%;
+      z-index: 32;
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+
+    .rail__list {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    .rail__item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 12px;
+      width: 158px;
+      height: 32px;
+      padding: 0 0 0 14px;
+      border: 0;
+      background: none;
+      color: rgba(243, 236, 226, 0.38);
+      cursor: pointer;
+      pointer-events: auto;
+      text-align: right;
+      transition: color 0.45s ease;
+    }
+
+    .rail__item:focus-visible {
+      outline: 1px solid rgba(227, 178, 126, 0.75);
+      outline-offset: 5px;
+      border-radius: 2px;
+    }
+
+    .rail__label {
+      font-size: 9px;
+      font-weight: 500;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      opacity: 0;
+      transform: translateX(6px);
+      transition: opacity 0.4s ease, transform 0.5s var(--ease-out), color 0.4s ease;
+      white-space: nowrap;
+    }
+
+    .rail__bar {
+      display: block;
+      width: 22px;
+      height: 1px;
+      background: rgba(243, 236, 226, 0.28);
+      transition: width 0.55s var(--ease-out), background 0.45s ease, box-shadow 0.45s ease;
+    }
+
+    .rail__num {
+      width: 21px;
+      font-size: 9px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.1em;
+      text-align: right;
+      transition: color 0.45s ease;
+    }
+
+    .rail__item:hover { color: rgba(243, 236, 226, 0.75); }
+    .rail__item:hover .rail__bar { width: 32px; background: rgba(227, 178, 126, 0.64); }
+
+    .rail__item.is-active { color: var(--gold); }
+    .rail__item.is-active .rail__label { opacity: 1; transform: translateX(0); color: rgba(247, 228, 205, 0.86); }
+    .rail__item.is-active .rail__bar {
+      width: 38px;
+      background: linear-gradient(90deg, rgba(227, 178, 126, 0.38), #f0c79a);
+      box-shadow: 0 0 12px rgba(227, 178, 126, 0.5);
+    }
+    .rail__item.is-active .rail__num { color: var(--gold); }
+
+    /* ───────────────────────── Story typography ─────────────────────────
+       Five editorial panels are stacked in one fixed bottom-left grid cell.
+       GSAP reveals each line from behind its own overflow mask, lifts it from
+       below, sharpens the blur and fades it in while the camera travels.
+       ─────────────────────────────────────────────────────────────────────── */
+
+    .chapter {
+      position: fixed;
+      left: var(--pad-x);
+      bottom: clamp(34px, 7.4vh, 78px);
+      z-index: 30;
+      width: min(870px, 72vw);
+      pointer-events: none;
+    }
+
+    /* Localized pool of shade: keeps white typography crisp even when a camera
+       beat pushes bright champagne bodywork or red leather underneath it. */
+    .chapter::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      left: clamp(-210px, -10vw, -100px);
+      bottom: clamp(-160px, -12vh, -78px);
+      width: min(1010px, 88vw);
+      height: min(610px, 68vh);
+      background: radial-gradient(ellipse at 35% 69%,
+        rgba(3, 2, 1, 0.91) 0%,
+        rgba(3, 2, 1, 0.78) 27%,
+        rgba(3, 2, 1, 0.52) 46%,
+        rgba(3, 2, 1, 0.22) 62%,
+        rgba(3, 2, 1, 0.06) 73%,
+        transparent 82%);
+      filter: blur(10px);
+      pointer-events: none;
+    }
+
+    .chapter__panels {
+      display: grid;
+      align-items: end;
+    }
+
+    .story-panel {
+      grid-area: 1 / 1;
+      align-self: end;
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
+      will-change: opacity;
+    }
+
+    .story-panel.is-active {
+      visibility: visible;
+      opacity: 1;
+    }
+
+    .chapter__eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: clamp(13px, 1.8vh, 19px);
+      color: var(--gold);
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.3em;
+      line-height: 1.35;
+      text-transform: uppercase;
+      will-change: transform, opacity, filter;
+    }
+
+    .chapter__num { color: #f6dfc5; font-variant-numeric: tabular-nums; letter-spacing: 0.2em; }
+    .chapter__of { color: rgba(243, 236, 226, 0.3); letter-spacing: 0.18em; }
+    .chapter__dash {
+      flex: 0 0 auto;
+      width: 42px;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(227, 178, 126, 0.78), rgba(227, 178, 126, 0.12));
+    }
+    .chapter__kind { color: rgba(247, 232, 213, 0.7); font-weight: 500; letter-spacing: 0.26em; }
+
+    .story-title {
+      margin: 0;
+      color: #fbf7f0;
+      font-weight: 500;
+      line-height: 1;
+      letter-spacing: -0.045em;
+      text-shadow: 0 16px 52px rgba(0, 0, 0, 0.46);
+    }
+
+    .story-line {
+      display: block;
+      overflow: hidden;
+      padding: 0 0.14em 0.13em 0.035em;
+      margin: 0 -0.14em -0.13em -0.035em;
+    }
+
+    .story-line__inner {
+      display: inline-block;
+      will-change: transform, opacity, filter;
+      transform-origin: 0 100%;
+    }
+
+    .story-em { font-weight: 600; color: #fffdf8; }
+
+    /* ── 01 · HERO ─────────────────────────────────────────────────────── */
+
+    .story-panel--hero { width: min(790px, 68vw); }
+
+    .hero-brand {
+      display: inline-block;
+      color: #fffdf8;
+      font-size: clamp(0.98rem, 1.38vw, 1.48rem);
+      font-weight: 600;
+      letter-spacing: 0.155em;
+      line-height: 1.25;
+      padding-bottom: 0.16em;
+      white-space: nowrap;
+    }
+
+    .story-title--hero {
+      margin-top: clamp(10px, 1.5vh, 16px);
+      font-size: clamp(2.65rem, 4.42vw, 4.9rem);
+      font-weight: 300;
+      line-height: 0.98;
+      letter-spacing: -0.05em;
+    }
+
+    .story-title--hero .hero-word-light {
+      font-weight: 300;
+      letter-spacing: -0.05em;
+      color: #f7f2ea;
+    }
+
+    .story-title--hero .hero-word-heavy {
+      margin-top: -0.015em;
+      font-size: 1.17em;
+      font-weight: 700;
+      line-height: 0.92;
+      letter-spacing: -0.04em;
+      color: #fffdf8;
+    }
+
+    /* ── 02 · ENGINE ───────────────────────────────────────────────────── */
+
+    .story-panel--engine { width: min(760px, 67vw); }
+
+    .engine-title {
+      color: #fbf7f0;
+      font-size: clamp(2.85rem, 4.82vw, 5.15rem);
+      font-weight: 300;
+      line-height: 0.98;
+      letter-spacing: -0.055em;
+      white-space: nowrap;
+    }
+
+    .engine-title .engine-v8 {
+      display: inline-block;
+      margin-right: 0.085em;
+      font-weight: 800;
+      letter-spacing: -0.055em;
+    }
+
+    .engine-title .engine-displacement { font-weight: 300; letter-spacing: -0.05em; }
+    .engine-title .engine-litres { color: rgba(251, 247, 240, 0.88); }
+
+    .engine-stats {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: clamp(3px, 0.75vh, 8px);
+      margin-top: clamp(13px, 2vh, 22px);
+    }
+
+    .engine-stat {
+      display: flex;
+      align-items: baseline;
+      gap: clamp(10px, 0.9vw, 15px);
+      color: #fffdf8;
+      line-height: 1;
+      white-space: nowrap;
+      will-change: transform, opacity, filter;
+    }
+
+    .engine-stat__value {
+      font-size: clamp(2.1rem, 3.35vw, 3.6rem);
+      font-weight: 300;
+      letter-spacing: -0.045em;
+      font-variant-numeric: tabular-nums;
+      color: #fffdf8;
+      text-shadow: 0 10px 34px rgba(0, 0, 0, 0.36);
+    }
+
+    .engine-stat__unit {
+      margin-left: 0.22em;
+      font-size: 0.55em;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      color: #f4e3d0;
+    }
+
+    .engine-stat__caption {
+      font-size: clamp(0.92rem, 1.12vw, 1.18rem);
+      font-weight: 500;
+      letter-spacing: 0.015em;
+      color: rgba(248, 240, 229, 0.78);
+    }
+
+    .engine-stat__caption--lead { color: rgba(248, 240, 229, 0.68); font-weight: 500; }
+
+    /* ── 03 / 04 · STATEMENT SECTIONS ─────────────────────────────────── */
+
+    .story-panel--capability { width: min(720px, 66vw); }
+    .story-panel--interior { width: min(700px, 64vw); }
+
+    .story-title--statement {
+      font-size: clamp(2.25rem, 3.66vw, 3.9rem);
+      font-weight: 300;
+      line-height: 1.075;
+      letter-spacing: -0.04em;
+      color: #f9f5ee;
+    }
+
+    .story-panel--interior .story-title--statement {
+      font-size: clamp(2.15rem, 3.46vw, 3.68rem);
+    }
+
+    .story-title--statement .story-line__inner { padding-right: 0.06em; }
+    .story-title--statement .statement-strong { font-weight: 600; color: #fffdf8; }
+    .story-title--statement .statement-medium { font-weight: 500; color: #fdf9f2; }
+
+    /* ── Free-orbit interlude (right mouse button) ─────────────────────── */
+
+    .story-panel--orbit { width: min(760px, 68vw); }
+
+    .story-panel--orbit .story-title {
+      font-size: clamp(2.8rem, 5.1vw, 5.3rem);
+      font-weight: 300;
+      line-height: 0.98;
+      letter-spacing: -0.05em;
+      white-space: nowrap;
+    }
+
+    .orbit-panel__meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: clamp(16px, 2vh, 23px) 0 0;
+      color: rgba(248, 240, 229, 0.62);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.17em;
+      line-height: 1.6;
+      text-transform: uppercase;
+      will-change: transform, opacity;
+    }
+
+    .orbit-panel__meta::before {
+      content: "";
+      flex: 0 0 auto;
+      width: 6px; height: 6px;
+      border: 1px solid rgba(227, 178, 126, 0.78);
+      border-radius: 50%;
+      box-shadow: 0 0 12px rgba(227, 178, 126, 0.28);
+    }
+
+    .scroll-cue {
+      position: fixed;
+      left: 50%;
+      bottom: 30px;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 13px;
+      transform: translateX(-50%);
+      pointer-events: none;
+      transition: opacity 0.6s ease, transform 0.7s var(--ease-out);
+    }
+
+    .scroll-cue.is-hidden { opacity: 0; transform: translate(-50%, 12px); }
+
+    .scroll-cue__track {
+      position: relative;
+      display: block;
+      width: 1px;
+      height: 44px;
+      overflow: hidden;
+      background: rgba(243, 236, 226, 0.16);
+    }
+
+    .scroll-cue__track::after {
+      content: "";
+      position: absolute;
+      left: 0; top: -100%;
+      width: 100%; height: 100%;
+      background: linear-gradient(180deg, transparent, #f0c696);
+      animation: cue-travel 2.3s cubic-bezier(0.55, 0, 0.3, 1) infinite;
+    }
+
+    .scroll-cue__label {
+      margin-left: 0.35em;
+      color: rgba(243, 236, 226, 0.48);
+      font-size: 8px;
+      font-weight: 500;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+    }
+
+    @keyframes cue-travel {
+      0% { transform: translateY(0); }
+      70%, 100% { transform: translateY(200%); }
+    }
+
+    .credit {
+      position: fixed;
+      right: clamp(20px, 3vw, 46px);
+      bottom: 25px;
+      z-index: 34;
+      max-width: 340px;
+      color: rgba(243, 236, 226, 0.27);
+      font-size: 8px;
+      font-weight: 500;
+      letter-spacing: 0.07em;
+      line-height: 1.65;
+      text-align: right;
+      pointer-events: auto;
+    }
+
+    .credit a {
+      color: rgba(243, 236, 226, 0.49);
+      text-decoration: none;
+      border-bottom: 1px solid rgba(243, 236, 226, 0.14);
+      transition: color 0.25s ease, border-color 0.25s ease;
+    }
+    .credit a:hover { color: var(--gold); border-color: rgba(227, 178, 126, 0.55); }
+
+    /* Right-button orbit affordance. Lives above the credit, out of the car's way. */
+    .orbit-tip {
+      position: fixed;
+      right: clamp(20px, 3vw, 46px);
+      bottom: 62px;
+      z-index: 34;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: rgba(243, 236, 226, 0.42);
+      font-size: 8px;
+      font-weight: 500;
+      letter-spacing: 0.17em;
+      line-height: 1.4;
+      text-transform: uppercase;
+      white-space: nowrap;
+      pointer-events: none;
+      transition: color 0.35s ease, opacity 0.45s ease;
+    }
+
+    .orbit-tip__mouse {
+      position: relative;
+      display: block;
+      width: 14px;
+      height: 20px;
+      border: 1px solid rgba(243, 236, 226, 0.38);
+      border-radius: 8px;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;
+    }
+
+    .orbit-tip__mouse::before {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 50%;
+      width: 3px;
+      height: 5px;
+      margin-left: -1.5px;
+      border-radius: 2px;
+      background: var(--gold);
+      box-shadow: 0 0 7px rgba(227, 178, 126, 0.55);
+      transition: background 0.3s ease, opacity 0.3s ease;
+    }
+
+    /* When orbiting, the little mouse shows the RIGHT button held down. */
+    .orbit-tip__mouse::after {
+      content: "";
+      position: absolute;
+      top: -1px;
+      right: -1px;
+      width: 7px;
+      height: 9px;
+      border-radius: 0 8px 0 4px;
+      background: var(--gold);
+      opacity: 0;
+      transform: scale(0.55);
+      transform-origin: 100% 0;
+      box-shadow: 0 0 13px rgba(240, 183, 121, 0.85);
+      transition: opacity 0.22s ease, transform 0.3s var(--ease-out);
+    }
+
+    html[data-orbit="drag"] .orbit-tip { color: #f4d6b0; }
+    html[data-orbit="drag"] .orbit-tip__mouse {
+      border-color: rgba(244, 214, 176, 0.92);
+      box-shadow: 0 0 17px rgba(227, 178, 126, 0.26);
+      transform: scale(1.05);
+    }
+    html[data-orbit="drag"] .orbit-tip__mouse::before { opacity: 0.3; }
+    html[data-orbit="drag"] .orbit-tip__mouse::after { opacity: 1; transform: scale(1); }
+
+    html[data-orbit="free"] .orbit-tip { color: rgba(244, 214, 176, 0.72); }
+    html[data-orbit="free"] .orbit-tip__mouse { border-color: rgba(227, 178, 126, 0.68); }
+
+    html[data-orbit] { user-select: none; -webkit-user-select: none; }
+    html[data-orbit="drag"] body,
+    html[data-orbit="drag"] #webgl { cursor: grabbing; }
+
+    /* ───────────────────────── Loader ───────────────────────── */
+
+    .loader {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 55% 55% at 50% 48%, rgba(118, 64, 33, 0.27) 0%, rgba(52, 28, 16, 0.13) 38%, transparent 70%),
+        radial-gradient(ellipse at 50% 48%, #100c09 0%, #090706 45%, #050403 100%);
+    }
+
+    .loader::before {
+      content: "";
+      position: absolute;
+      left: 50%; top: 50%;
+      width: min(480px, 82vw);
+      aspect-ratio: 1;
+      border: 1px solid rgba(227, 178, 126, 0.09);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 0 46px rgba(227, 178, 126, 0.022), 0 0 0 110px rgba(227, 178, 126, 0.015);
+      pointer-events: none;
+    }
+
+    .loader__halo {
+      position: absolute;
+      left: 50%; top: 50%;
+      width: 540px; height: 540px;
+      max-width: 94vw; max-height: 94vw;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .loader__halo::before,
+    .loader__halo::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+    }
+
+    .loader__halo::before {
+      inset: 0;
+      border: 1px solid transparent;
+      border-top-color: rgba(238, 199, 154, 0.52);
+      border-right-color: rgba(227, 178, 126, 0.1);
+      filter: drop-shadow(0 0 8px rgba(227, 178, 126, 0.28));
+      animation: halo-spin 6.5s linear infinite;
+    }
+
+    .loader__halo::after {
+      inset: 20px;
+      border: 1px dashed rgba(243, 236, 226, 0.08);
+      animation: halo-spin-reverse 24s linear infinite;
+    }
+
+    @keyframes halo-spin { to { transform: rotate(360deg); } }
+    @keyframes halo-spin-reverse { to { transform: rotate(-360deg); } }
+
+    .loader__brand {
+      position: relative;
+      z-index: 1;
+      margin: 0;
+      padding-left: 0.52em;
+      color: #f4ecdf;
+      font-size: clamp(2.15rem, 4.2vw, 3.9rem);
+      font-weight: 300;
+      letter-spacing: 0.52em;
+      line-height: 1;
+      text-shadow: 0 0 42px rgba(240, 190, 135, 0.24);
+      user-select: none;
+    }
+
+    .loader__sub {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      margin-top: 19px;
+      color: var(--gold);
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.38em;
+      line-height: 1.6;
+      text-align: center;
+      text-transform: uppercase;
+    }
+
+    .loader__sub::before,
+    .loader__sub::after {
+      content: "";
+      width: 35px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(227, 178, 126, 0.62));
+    }
+    .loader__sub::after { transform: rotate(180deg); }
+
+    .loader__progress {
+      position: absolute;
+      left: 50%;
+      bottom: clamp(42px, 8.5vh, 86px);
+      z-index: 2;
+      width: min(380px, 76vw);
+      transform: translateX(-50%);
+    }
+
+    .loader__meta {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 15px;
+      color: rgba(243, 236, 226, 0.5);
+      font-size: 9px;
+      font-weight: 500;
+      letter-spacing: 0.22em;
+      line-height: 1.6;
+      text-transform: uppercase;
+    }
+
+    .loader__status { transition: color 0.3s ease; }
+    .loader__pct { color: #f3d7b5; font-size: 11px; font-variant-numeric: tabular-nums; letter-spacing: 0.12em; }
+
+    .loader__bar {
+      position: relative;
+      height: 1px;
+      overflow: hidden;
+      background: rgba(243, 236, 226, 0.13);
+    }
+
+    .loader__bar span {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 0%;
+      background: linear-gradient(90deg, #9f6941, #f0c99e 65%, #fff1df);
+      box-shadow: 0 0 16px rgba(240, 190, 135, 0.76);
+      transition: width 0.35s ease;
+    }
+
+    .loader.is-error .loader__status { color: #ff9a8a; }
+    .loader.is-error .loader__bar span { background: #ff866f; }
+    .loader.is-error .loader__halo::before { animation-duration: 18s; border-top-color: rgba(255, 134, 111, 0.55); }
+
+    .loader__hint {
+      display: none;
+      margin: 15px 0 0;
+      color: rgba(243, 236, 226, 0.48);
+      font-size: 10px;
+      line-height: 1.7;
+      letter-spacing: 0.03em;
+      text-align: center;
+    }
+    .loader.is-error .loader__hint { display: block; }
+
+    /* ───────────────────────── Debug (only with ?debug) ───────────────────────── */
+
+    .debug {
+      display: none;
+      position: fixed;
+      left: var(--pad-x);
+      top: 92px;
+      z-index: 90;
+      max-width: min(390px, 78vw);
+      margin: 0;
+      padding: 11px 14px;
+      border: 1px solid rgba(134, 214, 205, 0.22);
+      border-radius: 7px;
+      background: rgba(4, 9, 9, 0.78);
+      color: #ade3d7;
+      font: 10px/1.65 Consolas, "Cascadia Mono", monospace;
+      white-space: pre-wrap;
+      pointer-events: none;
+      backdrop-filter: blur(6px);
+    }
+
+    [data-debug="1"] .debug { display: block; }
+
+    /* ───────────────────────── Scroll space ───────────────────────── */
+
+    .scroll-track {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 760vh;
+      pointer-events: none;
+    }
+
+    .scroll-track section { height: 152vh; }
+
+    /* ───────────────────────── Responsive ───────────────────────── */
+
+    @media (max-width: 1100px) {
+      .topbar__center { display: none; }
+      .rail__item { width: 104px; }
+      .rail__label { display: none; }
+    }
+
+    @media (max-width: 720px) {
+      :root { --pad-x: 22px; }
+      .topbar { padding-top: 23px; padding-bottom: 20px; }
+      .brand { gap: 10px; }
+      .brand__glyph { width: 24px; height: 24px; font-size: 8px; }
+      .brand__name { font-size: 11px; letter-spacing: 0.38em; }
+      .brand__model { font-size: 10px; letter-spacing: 0.22em; }
+      .topbar__status { font-size: 0; gap: 0; }
+      .topbar__status .topbar__dot { width: 6px; height: 6px; }
+
+      .rail { right: 10px; top: 45%; transform: translateY(-50%); }
+      .rail__list { gap: 2px; }
+      .rail__item { width: 52px; height: 34px; padding-left: 0; gap: 7px; }
+      .rail__num { width: 17px; font-size: 8px; }
+      .rail__bar { width: 13px; }
+      .rail__item.is-active .rail__bar { width: 25px; }
+      .rail__item:hover .rail__bar { width: 24px; }
+
+      .chapter { bottom: 58px; width: calc(100vw - 76px); }
+      .chapter::before { left: -90px; bottom: -120px; width: 126vw; height: 68vh; filter: blur(8px); }
+      .chapter__eyebrow { margin-bottom: 11px; font-size: 8px; gap: 8px; letter-spacing: 0.21em; }
+      .chapter__dash { width: 22px; }
+      .chapter__kind { letter-spacing: 0.19em; }
+
+      .story-panel--hero, .story-panel--engine, .story-panel--capability,
+      .story-panel--interior, .story-panel--orbit { width: calc(100vw - 78px); }
+      .hero-brand { font-size: clamp(0.8rem, 2.9vw, 1rem); letter-spacing: 0.12em; }
+      .story-title--hero { margin-top: 9px; font-size: clamp(2.08rem, 9vw, 4rem); }
+
+      .engine-title { font-size: clamp(1.98rem, 8vw, 3.8rem); line-height: 1; }
+      .engine-stats { margin-top: 12px; gap: 5px; }
+      .engine-stat { gap: 9px; }
+      .engine-stat__value { font-size: clamp(1.78rem, 6.9vw, 3rem); }
+      .engine-stat__caption { font-size: clamp(0.8rem, 3.05vw, 1rem); }
+
+      .story-title--statement, .story-panel--interior .story-title--statement {
+        font-size: clamp(1.64rem, 6.65vw, 3rem);
+        line-height: 1.1;
+      }
+      .story-panel--orbit .story-title { font-size: clamp(2.2rem, 8.6vw, 3.5rem); }
+      .orbit-panel__meta { margin-top: 14px; font-size: 8px; letter-spacing: 0.11em; }
+
+      .scroll-cue { bottom: 20px; gap: 8px; }
+      .scroll-cue__track { height: 27px; }
+      .scroll-cue__label { font-size: 7px; }
+
+      .credit { left: 22px; right: 22px; bottom: 12px; max-width: none; font-size: 7px; letter-spacing: 0.035em; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .orbit-tip { display: none; }
+      .backdrop__word { left: 50%; top: 16vh; font-size: 72vw; }
+      .backdrop__beam { left: 50%; width: 160vw; opacity: 0.55; }
+      .grain { opacity: 0.035; }
+      .debug { top: 78px; font-size: 9px; }
+    }
+
+    @media (max-height: 650px) and (min-width: 721px) {
+      .topbar { padding-top: 20px; padding-bottom: 18px; }
+      .chapter { bottom: 28px; }
+      .chapter__eyebrow { margin-bottom: 9px; }
+      .hero-brand { font-size: clamp(0.88rem, 1.2vw, 1.1rem); }
+      .story-title--hero { margin-top: 8px; font-size: clamp(2.15rem, 3.8vw, 3.3rem); }
+      .engine-title { font-size: clamp(2.15rem, 3.95vw, 3.45rem); }
+      .engine-stats { margin-top: 9px; gap: 2px; }
+      .engine-stat__value { font-size: clamp(1.75rem, 2.8vw, 2.5rem); }
+      .engine-stat__caption { font-size: clamp(0.82rem, 1vw, 0.98rem); }
+      .story-title--statement, .story-panel--interior .story-title--statement {
+        font-size: clamp(1.8rem, 2.88vw, 2.6rem);
+        line-height: 1.055;
+      }
+      .story-panel--orbit .story-title { font-size: clamp(2.4rem, 4.1vw, 3.7rem); }
+      .scroll-cue { bottom: 18px; }
+      .scroll-cue__track { height: 30px; }
+      .rail__item { height: 27px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .grain, .backdrop__glow, .scroll-cue__track::after, .loader__halo::before, .loader__halo::after, .topbar__dot { animation: none !important; }
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+
+    @media (pointer: coarse) {
+      .orbit-tip { display: none; }
+    }
+  </style>
+</head>
+
+<body class="is-loading">
+
+  <!-- Background atelier: warm/cool volumetric glows + oversized LX monogram -->
+  <div class="backdrop" aria-hidden="true">
+    <div class="backdrop__beam"></div>
+    <div class="backdrop__glow backdrop__glow--warm"></div>
+    <div class="backdrop__glow backdrop__glow--cool"></div>
+    <div class="backdrop__word" id="backdropWord" data-word="LX">LX</div>
+  </div>
+
+  <!-- Real-time WebGL. Everything on this canvas is rendered by Three.js. -->
+  <canvas id="webgl" role="img" aria-label="Трёхмерная модель Lexus LX 570 в тёмной студии. Прокрутите страницу, чтобы облететь автомобиль и заглянуть в салон."></canvas>
+
+  <div class="cinema" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand" aria-label="Lexus LX 570">
+      <span class="brand__glyph" aria-hidden="true">LX</span>
+      <span class="brand__name">LEXUS</span>
+      <span class="brand__rule" aria-hidden="true"></span>
+      <span class="brand__model">LX 570</span>
+    </div>
+    <div class="topbar__center" aria-hidden="true"><i></i>Непревзойденная мощь<i></i></div>
+    <div class="topbar__status"><span class="topbar__dot"></span><span>Stage 02 · Story</span></div>
+  </header>
+
+  <nav class="rail" aria-label="Разделы презентации">
+    <div class="rail__list">
+      <button class="rail__item is-active" type="button" data-goto="front" aria-label="Раздел 1: Главная"><span class="rail__label">Главная</span><span class="rail__bar"></span><span class="rail__num">01</span></button>
+      <button class="rail__item" type="button" data-goto="profile" aria-label="Раздел 2: Двигатель"><span class="rail__label">Двигатель</span><span class="rail__bar"></span><span class="rail__num">02</span></button>
+      <button class="rail__item" type="button" data-goto="rear" aria-label="Раздел 3: Проходимость"><span class="rail__label">Проходимость</span><span class="rail__bar"></span><span class="rail__num">03</span></button>
+      <button class="rail__item" type="button" data-goto="cabin" aria-label="Раздел 4: Интерьер"><span class="rail__label">Интерьер</span><span class="rail__bar"></span><span class="rail__num">04</span></button>
+      <button class="rail__item" type="button" data-goto="finale" aria-label="Раздел 5: Финал"><span class="rail__label">Финал</span><span class="rail__bar"></span><span class="rail__num">05</span></button>
+    </div>
+  </nav>
+
+  <section class="chapter" id="storySlate" aria-label="Информация об автомобиле">
+    <div class="chapter__panels">
+
+      <!-- 01 · HERO -->
+      <article class="story-panel story-panel--hero is-active" data-panel="0" aria-hidden="false">
+        <div class="chapter__eyebrow">
+          <span class="chapter__num">01</span>
+          <span class="chapter__of">/ 05</span>
+          <span class="chapter__dash"></span>
+          <span class="chapter__kind">Lexus LX 570</span>
+        </div>
+        <h1 class="story-title story-title--hero">
+          <span class="story-line"><span class="story-line__inner hero-brand">LEXUS LX 570.</span></span>
+          <span class="story-line"><span class="story-line__inner hero-word-light">Непревзойденная</span></span>
+          <span class="story-line"><span class="story-line__inner hero-word-heavy">мощь</span></span>
+        </h1>
+      </article>
+
+      <!-- 02 · ENGINE -->
+      <article class="story-panel story-panel--engine" data-panel="1" aria-hidden="true">
+        <div class="chapter__eyebrow">
+          <span class="chapter__num">02</span>
+          <span class="chapter__of">/ 05</span>
+          <span class="chapter__dash"></span>
+          <span class="chapter__kind">Двигатель</span>
+        </div>
+        <h2 class="story-title engine-title">
+          <span class="story-line"><span class="story-line__inner engine-title__line"><span class="engine-v8">V8</span> <span class="engine-displacement"><span class="engine-counter" data-counter="5.7" data-decimals="1">5.7</span> <span class="engine-litres">литра.</span></span></span></span>
+        </h2>
+        <div class="engine-stats">
+          <div class="engine-stat engine-stat--power" data-reveal>
+            <span class="engine-stat__value"><span class="engine-counter" data-counter="367" data-decimals="0">367</span></span>
+            <span class="engine-stat__caption">лошадиных сил.</span>
+          </div>
+          <div class="engine-stat engine-stat--torque" data-reveal>
+            <span class="engine-stat__caption engine-stat__caption--lead">Крутящий момент</span>
+            <span class="engine-stat__value"><span class="engine-counter" data-counter="530" data-decimals="0">530</span><span class="engine-stat__unit">Нм</span></span>
+          </div>
+        </div>
+      </article>
+
+      <!-- 03 · CAPABILITY -->
+      <article class="story-panel story-panel--capability" data-panel="2" aria-hidden="true">
+        <div class="chapter__eyebrow">
+          <span class="chapter__num">03</span>
+          <span class="chapter__of">/ 05</span>
+          <span class="chapter__dash"></span>
+          <span class="chapter__kind">Проходимость</span>
+        </div>
+        <h2 class="story-title story-title--statement">
+          <span class="story-line"><span class="story-line__inner">Постоянный</span></span>
+          <span class="story-line"><span class="story-line__inner">полный привод</span></span>
+          <span class="story-line"><span class="story-line__inner">и <span class="statement-strong">пневмоподвеска</span></span></span>
+          <span class="story-line"><span class="story-line__inner statement-medium">для любых дорог</span></span>
+        </h2>
+      </article>
+
+      <!-- 04 · INTERIOR -->
+      <article class="story-panel story-panel--interior" data-panel="3" aria-hidden="true">
+        <div class="chapter__eyebrow">
+          <span class="chapter__num">04</span>
+          <span class="chapter__of">/ 05</span>
+          <span class="chapter__dash"></span>
+          <span class="chapter__kind">Интерьер</span>
+        </div>
+        <h2 class="story-title story-title--statement">
+          <span class="story-line"><span class="story-line__inner statement-medium">Кожаный салон</span></span>
+          <span class="story-line"><span class="story-line__inner">премиум-класса</span></span>
+          <span class="story-line"><span class="story-line__inner">и отделка</span></span>
+          <span class="story-line"><span class="story-line__inner"><span class="statement-strong">натуральным деревом</span></span></span>
+        </h2>
+      </article>
+
+      <!-- 05 · FINALE — the hero statement returns as a closing signature -->
+      <article class="story-panel story-panel--hero story-panel--finale" data-panel="4" aria-hidden="true">
+        <div class="chapter__eyebrow">
+          <span class="chapter__num">05</span>
+          <span class="chapter__of">/ 05</span>
+          <span class="chapter__dash"></span>
+          <span class="chapter__kind">Lexus LX 570</span>
+        </div>
+        <h2 class="story-title story-title--hero">
+          <span class="story-line"><span class="story-line__inner hero-brand">LEXUS LX 570.</span></span>
+          <span class="story-line"><span class="story-line__inner hero-word-light">Непревзойденная</span></span>
+          <span class="story-line"><span class="story-line__inner hero-word-heavy">мощь</span></span>
+        </h2>
+      </article>
+
+      <!-- Manual inspection interlude (right mouse button) -->
+      <article class="story-panel story-panel--orbit" data-panel="orbit" aria-hidden="true">
+        <div class="chapter__eyebrow">
+          <span class="chapter__num">3D</span>
+          <span class="chapter__dash"></span>
+          <span class="chapter__kind">Осмотр</span>
+        </div>
+        <h2 class="story-title story-title--orbit">Свободный обзор</h2>
+        <p class="orbit-panel__meta">Вращайте мышью · колесо вернёт к сценарию</p>
+      </article>
+
+    </div>
+  </section>
+
+  <p class="sr-only" id="liveRegion" aria-live="polite" aria-atomic="true"></p>
+
+  <div class="scroll-cue" id="scrollCue" aria-hidden="true">
+    <span class="scroll-cue__track"></span>
+    <span class="scroll-cue__label">Листайте вниз</span>
+  </div>
+
+  <div class="orbit-tip" id="orbitTip" aria-hidden="true">
+    <span class="orbit-tip__mouse"></span>
+    <span class="orbit-tip__text" id="orbitTipText">ПКМ · свободный обзор</span>
+  </div>
+
+  <div class="credit">
+    3D model — <a href="https://sketchfab.com/3d-models/2025-lexus-lx700h-1dd2df7c68e74ca3a3ea83fb6c4bd1a2" target="_blank" rel="noopener noreferrer">Ddiaz Design</a> · CC BY-NC-SA 4.0<br>
+    Concept study · not affiliated with Lexus
+  </div>
+
+  <pre class="debug" id="debug" aria-hidden="true"></pre>
+
+  <!-- Tall scroll runway: ScrollTrigger maps its progress to camera + story. -->
+  <main class="scroll-track" id="scrollTrack" aria-label="Прокрутка для облёта автомобиля">
+    <section aria-hidden="true"></section>
+    <section aria-hidden="true"></section>
+    <section aria-hidden="true"></section>
+    <section aria-hidden="true"></section>
+    <section aria-hidden="true"></section>
+  </main>
+
+  <!-- First-run experience -->
+  <div class="loader" id="loader" role="status" aria-live="polite">
+    <div class="loader__halo" aria-hidden="true"></div>
+    <div class="loader__brand" aria-hidden="true">LEXUS</div>
+    <div class="loader__sub">LX 570 · Digital atelier</div>
+    <div class="loader__progress">
+      <div class="loader__meta">
+        <span class="loader__status" id="loaderStatus">Загрузка 3D-модели</span>
+        <span class="loader__pct" id="loaderPct">0%</span>
+      </div>
+      <div class="loader__bar" aria-hidden="true"><span id="loaderFill"></span></div>
+      <p class="loader__hint" id="loaderHint"></p>
+    </div>
+  </div>
+
+  <!-- GSAP + ScrollTrigger from CDN. Three.js is loaded as ES modules below. -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+    /* ════════════════════════════════════════════════════════════════════
+       STAGE 02 — REAL MODEL / REAL LIGHT / SCROLL-SYNCED STORY
+
+       The car is NEVER generated in code. It is loaded with GLTFLoader
+       from ./lexus.glb (the file supplied in this project folder).
+       Three.js renders the studio, ScrollTrigger measures the scroll runway,
+       and GSAP drives both the camera and the editorial text choreography.
+       ════════════════════════════════════════════════════════════════════ */
+
+    const DEBUG = new URLSearchParams(location.search).has('debug');
+    if (DEBUG) document.documentElement.dataset.debug = '1';
+
+    const $ = (sel) => document.querySelector(sel);
+    const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+    const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const smoothstep = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const dom = {
+      canvas: $('#webgl'),
+      loader: $('#loader'),
+      loaderStatus: $('#loaderStatus'),
+      loaderPct: $('#loaderPct'),
+      loaderFill: $('#loaderFill'),
+      loaderHint: $('#loaderHint'),
+      chapter: $('.chapter'),
+      panels: $$('.story-panel'),
+      orbitPanel: $('.story-panel--orbit'),
+      liveRegion: $('#liveRegion'),
+      cue: $('#scrollCue'),
+      rail: $$('.rail__item'),
+      word: $('#backdropWord'),
+      orbitTipText: $('#orbitTipText'),
+      debug: $('#debug')
+    };
+
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    window.scrollTo(0, 0);
+    gsap.registerPlugin(ScrollTrigger);
+
+    function showFatal(message, hint = '') {
+      dom.loader.classList.add('is-error');
+      dom.loaderStatus.textContent = message;
+      dom.loaderPct.textContent = '—';
+      dom.loaderHint.textContent = hint;
+      document.body.classList.remove('is-loading');
+    }
+
+    /* ───────────────────────── Renderer ───────────────────────── */
+
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        canvas: dom.canvas,
+        antialias: true,
+        alpha: true,
+        powerPreference: 'high-performance',
+        stencil: false
+      });
+    } catch (error) {
+      console.error('[LX] WebGL is unavailable:', error);
+      showFatal('WebGL недоступен', 'Включи аппаратное ускорение в браузере или открой сайт в актуальном Chrome / Edge / Firefox.');
+      throw error;
+    }
+
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.setClearColor(0x000000, 0);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = false; // the studio and the car are static → bake once
+
+    const isCoarse = window.matchMedia('(pointer: coarse)').matches;
+    const MAX_DPR = isCoarse ? 1.5 : 1.75;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_DPR));
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x050403, 0.016);
+
+    const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.08, 220);
+    scene.add(camera);
+
+    /* ───────────────────────── Studio environment (PMREM) ─────────────────────────
+       A tiny emissive light-rig is captured into an HDR environment map.
+       It gives the paint, chrome and glass real studio-shaped reflections
+       without downloading any external HDRIs.
+       ──────────────────────────────────────────────────────────────────────────── */
+
+    function createStudioEnvironment() {
+      const env = new THREE.Scene();
+      env.background = new THREE.Color(0x030202);
+      const panelGeo = new THREE.BoxGeometry(1, 1, 1);
+      const panels = [];
+
+      // r, g, b are linear HDR values. Positions are in "environment metres".
+      const panel = (r, g, b, position, scale, rotation = [0, 0, 0]) => {
+        const material = new THREE.MeshBasicMaterial({
+          color: new THREE.Color().setRGB(r, g, b),
+          side: THREE.DoubleSide,
+          toneMapped: false,
+          fog: false
+        });
+        const mesh = new THREE.Mesh(panelGeo, material);
+        mesh.position.set(...position);
+        mesh.scale.set(...scale);
+        mesh.rotation.set(...rotation);
+        env.add(mesh);
+        panels.push(material);
+      };
+
+      // Massive overhead silk softbox + a narrower hot strip for crisp paint highlights.
+      panel(7.4, 5.8, 4.25, [0, 8.2, 0.3], [4.6, 0.12, 10.5]);
+      panel(11.0, 8.8, 6.6, [0.6, 9.4, -0.8], [0.8, 0.12, 10.2], [0, 0.08, 0]);
+
+      // Driver side (positive X): warm tall strip that reveals the body lines.
+      panel(6.2, 3.7, 1.9, [7.8, 3.3, 2.1], [0.18, 4.8, 7.2], [0, 0.08, -0.06]);
+      panel(8.5, 6.0, 3.6, [8.8, 4.4, -3.3], [0.16, 0.36, 6.5], [0, -0.16, 0.08]);
+
+      // Far side: a subdued, cooler fill for shape separation.
+      panel(1.15, 1.8, 2.65, [-7.8, 3.6, 1.2], [0.18, 4.2, 7.6]);
+      panel(2.4, 2.9, 3.4, [-8.8, 7.0, -2.0], [0.2, 0.5, 5.0]);
+
+      // Amber horizon strip in front — a warm kiss on the grille and bonnet.
+      panel(4.4, 2.0, 0.82, [0, 2.15, 10.8], [9.2, 0.35, 0.25]);
+      panel(2.6, 1.25, 0.55, [4.6, 1.35, 8.8], [3.2, 0.22, 0.25], [0, -0.52, 0]);
+
+      // Cool-white rear rim + warm ember on the tailgate side.
+      panel(1.8, 2.85, 4.2, [-1.2, 4.5, -10.8], [4.8, 0.9, 0.25]);
+      panel(4.2, 1.45, 0.48, [5.6, 2.5, -8.2], [0.28, 3.0, 3.4], [0, 0.4, 0]);
+
+      // Low, dim floor bounce so the underside is not pitch black.
+      panel(0.16, 0.115, 0.085, [0, -3.5, 0], [18, 0.2, 18]);
+
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const target = pmrem.fromScene(env, 0.035, 0.1, 100);
+      pmrem.dispose();
+      panelGeo.dispose();
+      panels.forEach((material) => material.dispose());
+
+      return target;
+    }
+
+    const envTarget = createStudioEnvironment();
+    scene.environment = envTarget.texture;
+    scene.environmentIntensity = 1.0;
+
+    /* ───────────────────────── Direct lights ───────────────────────── */
+
+    const lights = {};
+
+    lights.hemi = new THREE.HemisphereLight(0xffe6cc, 0x0a0705, 0.32);
+    scene.add(lights.hemi);
+
+    lights.key = new THREE.DirectionalLight(0xfff1df, 2.35);
+    lights.key.position.set(5.0, 8.0, 5.5);
+    lights.key.target.position.set(0, 0.9, 0.2);
+    lights.key.castShadow = true;
+    lights.key.shadow.mapSize.set(isCoarse ? 1024 : 2048, isCoarse ? 1024 : 2048);
+    lights.key.shadow.camera.left = -6.5;
+    lights.key.shadow.camera.right = 6.5;
+    lights.key.shadow.camera.top = 6.5;
+    lights.key.shadow.camera.bottom = -6.5;
+    lights.key.shadow.camera.near = 1.0;
+    lights.key.shadow.camera.far = 28;
+    lights.key.shadow.bias = -0.00025;
+    lights.key.shadow.normalBias = 0.028;
+    lights.key.shadow.radius = 4;
+    scene.add(lights.key.target, lights.key);
+
+    lights.fill = new THREE.DirectionalLight(0xb9d5ff, 0.72);
+    lights.fill.position.set(-6.5, 4.5, 2.5);
+    scene.add(lights.fill);
+
+    lights.rim = new THREE.DirectionalLight(0xff9a55, 2.15);
+    lights.rim.position.set(-2.6, 4.4, -6.8);
+    lights.rim.target.position.set(0, 1.0, -0.4);
+    scene.add(lights.rim.target, lights.rim);
+
+    lights.coolRim = new THREE.DirectionalLight(0x99c2ff, 0.8);
+    lights.coolRim.position.set(4.8, 2.6, -6.0);
+    scene.add(lights.coolRim);
+
+    // Warm/cool practicals inside the cabin. Their intensity follows the camera story.
+    lights.cabinWarm = new THREE.PointLight(0xffc58c, 0, 5.5, 2);
+    lights.cabinWarm.position.set(0.18, 2.06, 0.14);
+    scene.add(lights.cabinWarm);
+
+    lights.cabinCool = new THREE.PointLight(0x9abfff, 0, 4.0, 2);
+    lights.cabinCool.position.set(-0.08, 1.76, 0.50);
+    scene.add(lights.cabinCool);
+
+    /* ───────────────────────── Static studio floor ───────────────────────── */
+
+    const floorMaterial = new THREE.MeshStandardMaterial({
+      color: 0x110e0c,
+      roughness: 0.265,
+      metalness: 0.58,
+      envMapIntensity: 0.6
+    });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), floorMaterial);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = 0;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    // A soft painted contact shadow sits under the car for a grounded, heavy stance.
+    function createContactShadow() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      const gradient = ctx.createRadialGradient(256, 256, 12, 256, 256, 248);
+      gradient.addColorStop(0.00, 'rgba(0,0,0,0.94)');
+      gradient.addColorStop(0.34, 'rgba(0,0,0,0.78)');
+      gradient.addColorStop(0.62, 'rgba(0,0,0,0.38)');
+      gradient.addColorStop(0.84, 'rgba(0,0,0,0.11)');
+      gradient.addColorStop(1.00, 'rgba(0,0,0,0)');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, 512, 512);
+      const texture = new THREE.CanvasTexture(c);
+      const mat = new THREE.MeshBasicMaterial({ map: texture, transparent: true, opacity: 0.92, depthWrite: false, toneMapped: false });
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.set(0, 0.012, -0.06);
+      mesh.scale.set(4.85, 9.0, 1);
+      mesh.renderOrder = 1;
+      return mesh;
+    }
+    scene.add(createContactShadow());
+
+    // A restrained turntable marking on the floor — gives the orbit a spatial reference.
+    const goldLine = new THREE.MeshBasicMaterial({
+      color: 0xe0b17e, transparent: true, opacity: 0.17,
+      blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide
+    });
+    const ringMain = new THREE.Mesh(new THREE.RingGeometry(5.12, 5.132, 192), goldLine);
+    ringMain.rotation.x = -Math.PI / 2;
+    ringMain.position.set(0, 0.015, -0.04);
+    ringMain.renderOrder = 2;
+    scene.add(ringMain);
+
+    const ringFaintMat = goldLine.clone();
+    ringFaintMat.opacity = 0.075;
+    const ringOuter = new THREE.Mesh(new THREE.RingGeometry(5.44, 5.449, 192), ringFaintMat);
+    ringOuter.rotation.x = -Math.PI / 2;
+    ringOuter.position.set(0, 0.015, -0.04);
+    ringOuter.renderOrder = 2;
+    scene.add(ringOuter);
+
+    /* ───────────────────────── Atmosphere: slow dust in the spotlight ───────────────────────── */
+
+    let dust = null;
+    if (!reducedMotion) {
+      const dustCount = isCoarse ? 70 : 130;
+      const positions = new Float32Array(dustCount * 3);
+      const seeds = new Float32Array(dustCount);
+      for (let i = 0; i < dustCount; i++) {
+        // deterministic pseudo-random cloud — no external assets
+        const a = Math.sin(i * 127.1 + 3.7) * 43758.5453;
+        const b = Math.sin(i * 269.5 + 11.2) * 18497.123;
+        const c = Math.sin(i * 419.2 + 5.4) * 31415.926;
+        const rx = a - Math.floor(a), ry = b - Math.floor(b), rz = c - Math.floor(c);
+        positions[i * 3 + 0] = (rx - 0.5) * 14.0;
+        positions[i * 3 + 1] = 0.35 + ry * 4.4;
+        positions[i * 3 + 2] = (rz - 0.5) * 13.0;
+        seeds[i] = rx * 6.28;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const sprite = document.createElement('canvas');
+      sprite.width = sprite.height = 64;
+      const sctx = sprite.getContext('2d');
+      const g = sctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      g.addColorStop(0, 'rgba(255,231,203,1)');
+      g.addColorStop(0.25, 'rgba(255,214,170,0.7)');
+      g.addColorStop(1, 'rgba(255,200,140,0)');
+      sctx.fillStyle = g;
+      sctx.fillRect(0, 0, 64, 64);
+      const dotTexture = new THREE.CanvasTexture(sprite);
+      const mat = new THREE.PointsMaterial({
+        size: 0.037, map: dotTexture, transparent: true, opacity: 0.36,
+        depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffd8ad,
+        sizeAttenuation: true, toneMapped: false, fog: false
+      });
+      dust = new THREE.Points(geo, mat);
+      dust.userData.base = positions.slice();
+      dust.userData.seeds = seeds;
+      dust.renderOrder = 3;
+      scene.add(dust);
+    }
+
+    /* ───────────────────────── Camera choreography ─────────────────────────
+       Orbit parameters: camera = target + spherical(radius, theta) at height.
+       theta = 0 → straight ahead of the car; positive theta → driver side.
+       The GLB faces +Z, so front is +Z and rear is −Z.
+       ─────────────────────────────────────────────────────────────────────── */
+
+    const rig = {
+      theta: 0.62,
+      radius: 10.55,
+      height: 1.88,
+      tx: 0.0, ty: 1.035, tz: 0.18,
+      fov: 31.6,
+      roll: -0.012,
+      glass: 1.0,
+      interior: 0.0,
+      exposure: 1.075
+    };
+
+    const SHOTS = [
+      { id: 'front',   section: 'hero',       rail: 'front',   text: 'LEXUS LX 570. Непревзойденная мощь' },
+      { id: 'profile', section: 'engine',     rail: 'profile', text: 'Двигатель. V8 5.7 литра. 367 лошадиных сил. Крутящий момент 530 Нм.' },
+      { id: 'rear',    section: 'capability', rail: 'rear',    text: 'Проходимость. Постоянный полный привод и пневмоподвеска для любых дорог.' },
+      { id: 'cabin',   section: 'interior',   rail: 'cabin',   text: 'Интерьер. Кожаный салон премиум-класса и отделка натуральным деревом.' },
+      { id: 'finale',  section: 'signature',  rail: 'finale',  text: 'LEXUS LX 570. Непревзойденная мощь.' }
+    ];
+
+    // Scroll progress where each editorial beat begins. The ranges are chosen so
+    // the text has finished entering by the time the camera lands on its keyframe:
+    // hero 0.00 · profile 0.25 · rear 0.45 · cabin 0.78 · finale 1.00.
+    const SHOT_AT = [0.0, 0.15, 0.345, 0.585, 0.905];
+    // Scroll progress to jump to when a rail button is pressed.
+    const GOTO = { front: 0.0, profile: 0.25, rear: 0.45, cabin: 0.77, finale: 1.0 };
+
+    let activeShot = -1;
+    let activePanelKey = null;
+    let orbitSlateActive = false;
+    let scrollProgress = 0;
+    // ScrollTrigger records where the page is; this damped value decides where
+    // the camera actually is. It removes the staircase feel of wheel notches.
+    const story = { target: 0, value: 0 };
+    const SCROLL_DAMPING = 3.15; // 1/s → about a second of soft cinematic catch-up
+    let appReady = false;
+    let modelInfo = null;
+    let masterTimeline = null;
+    let showroomTrigger = null;
+    const clearGlass = [];
+    const panelTimelines = [];
+    const panelCountUps = [];
+
+    /* ───────────────────────── Loading the supplied GLB ───────────────────────── */
+
+    function setLoader(pct, text) {
+      const value = Math.round(clamp(pct, 0, 100));
+      dom.loaderFill.style.width = value + '%';
+      dom.loaderPct.textContent = value + '%';
+      if (text) dom.loaderStatus.textContent = text;
+      dom.loader.setAttribute('aria-label', `Загрузка 3D-модели: ${value}%`);
+    }
+
+    const gltfLoader = new GLTFLoader();
+    const modelURL = new URL('./lexus.glb', import.meta.url).href;
+
+    gltfLoader.load(
+      modelURL,
+      (gltf) => {
+        try {
+          onModelLoaded(gltf);
+        } catch (error) {
+          console.error('[LX] Failed to prepare model:', error);
+          dom.loader.classList.add('is-error');
+          dom.loaderStatus.textContent = 'Ошибка подготовки модели';
+          dom.loaderPct.textContent = '—';
+          dom.loaderHint.textContent = 'Техническая деталь: ' + (error && error.message ? error.message : String(error));
+        }
+      },
+      (event) => {
+        if (event && event.total) {
+          const raw = event.loaded / event.total;
+          // keep the last 4% for shader compilation / first frame
+          setLoader(raw * 96, raw < 0.15 ? 'Пробуем сеть студии' : raw < 0.85 ? 'Загружаем кузов и салон' : 'Полируем материалы');
+        } else if (event && event.loaded) {
+          setLoader(Math.min(94, event.loaded / 220000), 'Загружаем 3D-модель');
+        }
+      },
+      (error) => {
+        console.error('[LX] GLTFLoader error:', error);
+        showFatal(
+          'Модель lexus.glb не загрузилась',
+          'Убедись, что файл lexus.glb лежит рядом с index.html и сайт открыт через локальный сервер (например, python -m http.server), а не двойным кликом по file://.'
+        );
+      }
+    );
+
+    function onModelLoaded(gltf) {
+      const model = gltf.scene;
+      model.updateMatrixWorld(true);
+
+      // Read the real dimensions from the supplied model and normalise them
+      // for a predictable camera rig. No geometry is generated or replaced.
+      const rawBox = new THREE.Box3().setFromObject(model);
+      const rawSize = rawBox.getSize(new THREE.Vector3());
+      const rawCenter = rawBox.getCenter(new THREE.Vector3());
+      const TARGET_LENGTH = 6.7;
+      const normalise = TARGET_LENGTH / rawSize.z;
+
+      model.position.set(-rawCenter.x, -rawBox.min.y, -rawCenter.z);
+
+      const car = new THREE.Group();
+      car.name = 'Lexus_LX_Studio_Pivot';
+      car.add(model);
+      car.scale.setScalar(normalise);
+      scene.add(car);
+      car.updateMatrixWorld(true);
+
+      const finalBox = new THREE.Box3().setFromObject(car);
+      const finalSize = finalBox.getSize(new THREE.Vector3());
+
+      /* Inspect materials and parts — preserve the glTF author's look,
+         add only lighting-friendly emissive boosts and controllable glass. */
+      const uniqueMaterials = new Map();
+      let meshCount = 0;
+      let triangles = 0;
+      let interiorCount = 0;
+      const interiorParts = [];
+
+      const interiorNameRE = /(?:^|:)(?:ROOM_|ROOM:|IMP_|IMP:|YZ_|ZY2_)|Leather_Int|display1|Plastic_SH1_Int1|Metal_Int1/i;
+
+      model.traverse((obj) => {
+        if (!obj.isMesh) return;
+        meshCount++;
+        const material = obj.material;
+        if (!material) return;
+        const geometry = obj.geometry;
+        if (geometry) {
+          const index = geometry.index;
+          const pos = geometry.getAttribute('position');
+          triangles += index ? index.count / 3 : (pos ? pos.count / 3 : 0);
+        }
+        if (!uniqueMaterials.has(material.uuid)) uniqueMaterials.set(material.uuid, material);
+
+        const combined = `${obj.name || ''} ${material.name || ''}`;
+        if (interiorNameRE.test(combined)) {
+          interiorCount++;
+          interiorParts.push(obj.name);
+        }
+
+        // body casts & receives light. Tiny transparent glass/display parts only receive.
+        const transparentish = material.transparent || /glass|display/i.test(material.name || '');
+        obj.castShadow = !transparentish;
+        obj.receiveShadow = true;
+        obj.frustumCulled = false;
+
+        if (/Leather_3|Black_Metal1|Chassis1|Tyre1/.test(material.name || '')) {
+          obj.castShadow = true;
+        }
+      });
+
+      for (const material of uniqueMaterials.values()) {
+        const name = (material.name || '').toLowerCase();
+        material.envMapIntensity = material.envMapIntensity ?? 1;
+
+        // All windshield / side window glass.
+        if (name === 'lx700hglass2') {
+          material.transmission = 0; // explicit alpha glass is faster & predictable in every browser
+          material.transparent = true;
+          material.depthWrite = false;
+          material.color.setRGB(0.16, 0.21, 0.24);
+          material.opacity = 0.21;
+          material.roughness = 0.055;
+          material.metalness = 0;
+          material.envMapIntensity = 1.65;
+          material.side = THREE.FrontSide;
+          clearGlass.push(material);
+        }
+
+        // Illuminated instrument / infotainment glass (the GLB has a blue UI texture).
+        if (name.includes('display1')) {
+          material.emissiveIntensity = 2.25;
+          material.envMapIntensity = 1.2;
+        }
+
+        if (name === 'lx700hlight_emiss1') {
+          material.emissive = new THREE.Color(0xfff1de);
+          material.emissiveIntensity = 3.4;
+          material.toneMapped = true;
+        }
+
+        if (name === 'lx700horange_light1') {
+          material.emissive = new THREE.Color(0xff8a38);
+          material.emissiveIntensity = 0.75;
+        }
+
+        // Tail lamp lenses get a restrained red glow so the rear shot reads in the dark.
+        if (name === 'lx700hred_glass1') {
+          material.transmission = 0;
+          material.transparent = true;
+          material.depthWrite = false;
+          material.opacity = 0.72;
+          material.roughness = 0.12;
+          material.metalness = 0;
+          material.color.setRGB(0.42, 0.015, 0.01);
+          material.emissive = new THREE.Color(0xff2918);
+          material.emissiveIntensity = 0.68;
+          material.envMapIntensity = 1.35;
+        }
+
+        if (name === 'lx700hcarpaint1') {
+          material.envMapIntensity = 1.16;
+        }
+      }
+
+      modelInfo = {
+        meshCount,
+        triangles: Math.round(triangles),
+        materialCount: uniqueMaterials.size,
+        interiorCount,
+        rawSize: rawSize.toArray().map((n) => +n.toFixed(4)),
+        finalSize: finalSize.toArray().map((n) => +n.toFixed(2)),
+        animations: gltf.animations ? gltf.animations.length : 0
+      };
+      console.info('[LX] Model ready', modelInfo);
+
+      // give our custom UI a chance to reflect the actual asset
+      dom.loader.setAttribute('data-model', 'ready');
+      setLoader(98, 'Собираем студию');
+
+      // Build the GSAP timeline + ScrollTrigger with the real scene in place.
+      setupScrollStory();
+
+      // Warm up materials / compile shaders before lifting the curtain.
+      renderFrame(0);
+      renderer.compile(scene, camera);
+      renderer.shadowMap.needsUpdate = true;
+
+      // First visible frame + loader fade.
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setLoader(100, 'Готово');
+          finishLoading();
+        });
+      });
+    }
+
+    function finishLoading() {
+      window.clearTimeout(loaderWatchdog);
+      appReady = true;
+      document.documentElement.dataset.ready = '1';
+      window.setTimeout(() => {
+        dom.loader.setAttribute('aria-hidden', 'true');
+        const tl = gsap.timeline({
+          defaults: { ease: 'power3.inOut' },
+          onComplete: () => {
+            dom.loader.style.display = 'none';
+            document.body.classList.remove('is-loading');
+          }
+        });
+        if (reducedMotion) {
+          tl.set(dom.loader, { autoAlpha: 0 });
+          document.body.classList.remove('is-loading');
+        } else {
+          tl.to(dom.loader, { autoAlpha: 0, duration: 1.05, ease: 'power2.inOut' });
+          tl.from('.topbar', { y: -18, autoAlpha: 0, duration: 0.9 }, '-=0.56');
+          tl.from('.rail', { x: 18, autoAlpha: 0, duration: 0.9 }, '-=0.82');
+          if (modelInfo && modelInfo.interiorCount > 0) {
+            // Opening title card: mask-up + opacity + focus pull on the hero panel.
+            const heroPanel = $('.story-panel[data-panel="0"]');
+            tl.from(heroPanel.querySelector('.chapter__eyebrow'), { y: 14, autoAlpha: 0, duration: 0.75, ease: 'power3.out' }, '-=0.82');
+            tl.from(heroPanel.querySelectorAll('.story-line__inner'), {
+              yPercent: 120, autoAlpha: 0, filter: 'blur(11px)',
+              duration: 1.18, stagger: 0.095, ease: 'power4.out'
+            }, '-=0.72');
+            tl.from('.credit', { autoAlpha: 0, duration: 0.8, ease: 'power2.out' }, '-=0.86');
+          }
+        }
+      }, reducedMotion ? 0 : 320);
+    }
+
+    // If a CDN or the model stalls forever, don't leave the user staring at 0%.
+    const loaderWatchdog = window.setTimeout(() => {
+      if (!appReady && !dom.loader.classList.contains('is-error')) {
+        setLoader(0, 'Не удалось загрузить ресурсы');
+        showFatal('Не удалось загрузить модель', 'Проверь подключение к интернету (Three.js и GSAP идут с CDN) и обнови страницу. Если открыл файл двойным кликом, запусти локальный сервер.');
+      }
+    }, 35000);
+
+    /* ───────────────────────── Scroll-driven storyboard ───────────────────────── */
+
+    function setupScrollStory() {
+      if (showroomTrigger) { showroomTrigger.kill(); showroomTrigger = null; }
+      if (masterTimeline) { masterTimeline.kill(); masterTimeline = null; }
+      if (!panelTimelines.length) buildTextStoryboards();
+
+      // reset to the opening pose; GSAP captures these values as the timeline's start state
+      Object.assign(rig, {
+        theta: 0.62, radius: 10.55, height: 1.88,
+        tx: 0.0, ty: 1.035, tz: 0.18,
+        fov: 31.6, roll: -0.012, glass: 1.0, interior: 0.0, exposure: 1.075
+      });
+
+      const tl = gsap.timeline({ defaults: { ease: 'none' }, paused: true });
+
+      /* 01 — FRONT. A barely perceptible push-in while the user begins to scroll. */
+      tl.to(rig, {
+        theta: 0.535, radius: 9.52, height: 1.72, tz: 0.12, ty: 1.045, fov: 32.4,
+        duration: 0.07, ease: 'sine.inOut'
+      }, 0);
+
+      /* 02 — PROFILE. Wide, low pass across the front wing to a clean side elevation. */
+      tl.to(rig, {
+        theta: 1.49, radius: 10.45, height: 2.02,
+        tx: 0.0, ty: 1.07, tz: -0.05, fov: 31.2, roll: 0.0,
+        duration: 0.18, ease: 'power2.inOut'
+      }, 0.07);
+
+      /* 03 — REAR. Continue around the tail; taillight and shoulder take over. */
+      tl.to(rig, {
+        theta: 2.42, radius: 9.35, height: 1.86,
+        tx: 0.0, ty: 1.08, tz: -0.22, fov: 31.8, roll: 0.012,
+        duration: 0.20, ease: 'power2.inOut'
+      }, 0.25);
+
+      /* 04 — CABIN. Sweep along the driver's side and push toward the side window.
+         Glass is made almost clear for this beat; warm practical lights fade up inside. */
+      tl.to(rig, {
+        theta: 1.99, radius: 1.95, height: 1.90,
+        tx: 0.35, ty: 1.65, tz: 0.50, fov: 36.5, roll: 0.0,
+        glass: 0.06, interior: 1.0, exposure: 1.2,
+        duration: 0.23, ease: 'power3.inOut'
+      }, 0.45);
+
+      /* 4a — lean even closer to the steering wheel & instruments. */
+      tl.to(rig, {
+        theta: 1.982, radius: 1.20, height: 1.85,
+        tx: 0.36, ty: 1.655, tz: 0.505, fov: 42.0,
+        duration: 0.10, ease: 'sine.inOut'
+      }, 0.68);
+
+      /* 4b — a tiny pan toward the centre display / dashboard. */
+      tl.to(rig, {
+        theta: 1.935, radius: 1.09, height: 1.85,
+        tx: 0.28, ty: 1.675, tz: 0.565, fov: 44.0,
+        duration: 0.04, ease: 'sine.inOut'
+      }, 0.78);
+
+      /* 05 — FULL FORM. Pull out to a wide high three-quarter beauty shot.
+         Glass and exterior lighting return to their showroom state. */
+      tl.to(rig, {
+        theta: 0.54, radius: 10.95, height: 2.18,
+        tx: 0.0, ty: 1.055, tz: 0.02, fov: 31.0, roll: -0.008,
+        glass: 1.0, interior: 0.0, exposure: 1.07,
+        duration: 0.18, ease: 'power2.inOut'
+      }, 0.82);
+
+      masterTimeline = tl;
+
+      showroomTrigger = ScrollTrigger.create({
+        trigger: '#scrollTrack',
+        start: 'top top',
+        end: 'bottom bottom',
+        invalidateOnRefresh: true,
+        onUpdate: (self) => {
+          story.target = self.progress;
+          // Any deliberate scroll while inspecting the car hands control back
+          // to the storyboard; the camera glides home instead of snapping.
+          if (orbit.active && !orbit.dragging && Math.abs(self.progress - orbit.storyAtEngage) > 0.0004) {
+            returnToStory();
+          }
+        },
+        onRefresh: (self) => {
+          story.target = self.progress;
+        }
+      });
+
+      ScrollTrigger.refresh();
+      story.target = story.value = showroomTrigger.progress;
+      tl.progress(story.value);
+      scrollProgress = story.value;
+      updateStoryUI(story.value);
+    }
+
+    /* ───────────────────────── Text choreography (GSAP) ─────────────────────────
+       Every editorial panel owns a paused GSAP timeline normalised to one
+       "beat". Scroll damping supplies a continuous local progress (0→1):
+          0.00–0.40  mask reveal / rise / blur-to-sharp, engine count-up
+          0.40–0.78  hold, fully legible while the camera lands on its shot
+          0.78–1.00  soft exit as the camera leaves for the next angle
+       Because the same damped scroll value drives the camera and these
+       timelines, text and lens always move together — forward and backward.
+       ─────────────────────────────────────────────────────────────────────────── */
+
+    function buildTextStoryboards() {
+      panelTimelines.length = 0;
+      panelCountUps.length = 0;
+
+      dom.panels.forEach((panel) => {
+        const key = panel.dataset.panel;
+        if (key === 'orbit') return;
+
+        const index = Number(key);
+        const eyebrow = panel.querySelector('.chapter__eyebrow');
+        const lines = Array.from(panel.querySelectorAll('.story-line__inner'));
+        const extras = Array.from(panel.querySelectorAll('[data-reveal]'));
+        const tl = gsap.timeline({ paused: true });
+
+        // Invisible clock tween keeps every beat exactly 1.0 raw second long,
+        // including the last panel which intentionally has no exit fade.
+        tl.to({ tick: 0 }, { tick: 1, duration: 1, ease: 'none' }, 0);
+
+        if (index === 0) {
+          // The hero is revealed by the loader intro. Scrolling scrubs its exit.
+          tl.to([eyebrow, ...lines], {
+            autoAlpha: 0, y: -24, filter: 'blur(9px)',
+            duration: 0.15, stagger: 0.014, ease: 'power1.in'
+          }, 0.78);
+        } else {
+          // Eyebrow slides in softly.
+          tl.fromTo(eyebrow,
+            { autoAlpha: 0, y: 14, filter: 'blur(7px)' },
+            { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 0.17, ease: 'power2.out' },
+            0
+          );
+
+          // Each line climbs out of its own overflow mask while the blur
+          // clears and opacity rises. The stagger makes the copy feel authored.
+          tl.fromTo(lines,
+            { yPercent: 118, autoAlpha: 0, filter: 'blur(12px)' },
+            { yPercent: 0, autoAlpha: 1, filter: 'blur(0px)', duration: 0.23, stagger: 0.05, ease: 'power3.out' },
+            0.01
+          );
+
+          if (extras.length) {
+            tl.fromTo(extras,
+              { autoAlpha: 0, y: 26, filter: 'blur(8px)' },
+              { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 0.19, stagger: 0.055, ease: 'power2.out' },
+              0.15
+            );
+          }
+
+          // Engine figures count up in sync with the line reveal. Final DOM
+          // values are exact: 5.7 · 367 · 530.
+          const counters = Array.from(panel.querySelectorAll('.engine-counter'));
+          counters.forEach((el, counterIndex) => {
+            const target = parseFloat(el.dataset.counter);
+            const decimals = parseInt(el.dataset.decimals || '0', 10);
+            const state = { value: 0, el, target, decimals };
+            const paint = () => { state.el.textContent = state.value.toFixed(state.decimals); };
+            panelCountUps.push(state);
+            paint();
+            const start = counterIndex === 0 ? 0.025 : 0.155 + (counterIndex - 1) * 0.04;
+            const duration = counterIndex === 0 ? 0.23 : 0.2 + counterIndex * 0.01;
+            tl.fromTo(state, { value: 0 }, {
+              value: target, duration, ease: 'power2.out', onUpdate: paint
+            }, start);
+          });
+
+          // The final signature panel stays on screen at the end of the page.
+          if (index !== 4) {
+            tl.to([eyebrow, ...lines, ...extras], {
+              autoAlpha: 0, y: -24, filter: 'blur(8px)',
+              duration: 0.15, stagger: 0.012, ease: 'power1.in'
+            }, 0.78);
+          }
+        }
+
+        tl.progress(0);
+        panelTimelines[index] = tl;
+      });
+    }
+
+    function setActivePanel(key) {
+      activePanelKey = String(key);
+      dom.panels.forEach((panel) => {
+        const active = panel.dataset.panel === activePanelKey;
+        panel.classList.toggle('is-active', active);
+        panel.setAttribute('aria-hidden', active ? 'false' : 'true');
+      });
+    }
+
+    function updateStoryUI(progress) {
+      if (orbitSlateActive) return;
+      let index = 0;
+      for (let i = 0; i < SHOT_AT.length; i++) if (progress >= SHOT_AT[i]) index = i;
+      const shot = SHOTS[index];
+
+      if (index !== activeShot || activePanelKey !== String(index)) {
+        activeShot = index;
+        setActivePanel(String(index));
+        document.documentElement.dataset.chapter = shot.id;
+        dom.liveRegion.textContent = shot.text;
+        dom.rail.forEach((item) => {
+          const active = item.dataset.goto === shot.rail;
+          item.classList.toggle('is-active', active);
+          if (active) item.setAttribute('aria-current', 'true'); else item.removeAttribute('aria-current');
+        });
+      }
+
+      // Scrub this beat's text timeline with the smoothed camera progress.
+      const start = SHOT_AT[index];
+      const end = index + 1 < SHOT_AT.length ? SHOT_AT[index + 1] : 1;
+      const local = clamp((progress - start) / (end - start), 0, 1);
+      const textTimeline = panelTimelines[index];
+      if (textTimeline) textTimeline.progress(local);
+
+      dom.cue.classList.toggle('is-hidden', progress > 0.025);
+    }
+
+    dom.rail.forEach((button) => {
+      button.addEventListener('click', () => {
+        const key = button.dataset.goto;
+        const progress = key === '0' ? 0 : (GOTO[key] ?? 0);
+        const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+        returnToStory();
+        window.scrollTo({ top: progress * maxScroll, behavior: reducedMotion ? 'auto' : 'smooth' });
+      });
+    });
+
+    /* ───────────────────────── Right-drag: free orbit ─────────────────────────
+       The right mouse button grabs an independent orbit around the car.
+       - exterior shots start exactly from the current camera pose;
+       - if you grab while inside the cabin, the camera first backs out to a
+         safe inspection distance, then orbits the whole car;
+       - the view has momentum after release;
+       - any wheel / keyboard / rail scroll smoothly hands control back to GSAP.
+       ─────────────────────────────────────────────────────────────────────────── */
+
+    const INSPECT_PIVOT = new THREE.Vector3(0, 1.08, 0);
+    const MIN_ORBIT_RADIUS = 9.35;
+    const ORBIT_FLOOR_CLEARANCE = 0.3;
+    const ORBIT_MAX_ELEVATION = THREE.MathUtils.degToRad(86);
+    const ORBIT_FRICTION = 3.15;
+
+    const orbit = {
+      active: false,
+      dragging: false,
+      returning: false,
+      pointerId: null,
+      weight: 0,
+      yaw: 0, pitch: 0,
+      targetYaw: 0, targetPitch: 0,
+      velYaw: 0, velPitch: 0,
+      baseAz: 0, baseEl: 0, radius: 10,
+      minPitch: -0.2, maxPitch: 1.4,
+      lastX: 0, lastY: 0, lastMoveTime: 0,
+      storyAtEngage: 0
+    };
+
+    const orbitTipDefault = 'ПКМ · свободный обзор';
+
+    function syncOrbitUI() {
+      if (!orbit.active) {
+        delete document.documentElement.dataset.orbit;
+        dom.orbitTipText.textContent = orbitTipDefault;
+        return;
+      }
+      if (orbit.returning) {
+        document.documentElement.dataset.orbit = 'returning';
+        dom.orbitTipText.textContent = 'Возвращаемся к сцене';
+      } else if (orbit.dragging) {
+        document.documentElement.dataset.orbit = 'drag';
+        dom.orbitTipText.textContent = 'Вращение · отпустите мышь';
+      } else {
+        document.documentElement.dataset.orbit = 'free';
+        dom.orbitTipText.textContent = 'Свободный обзор · колесо — вернуться';
+      }
+    }
+
+    function showOrbitSlate() {
+      if (orbitSlateActive) return;
+      orbitSlateActive = true;
+      setActivePanel('orbit');
+      dom.rail.forEach((item) => { item.classList.remove('is-active'); item.removeAttribute('aria-current'); });
+      dom.cue.classList.add('is-hidden');
+      dom.liveRegion.textContent = 'Свободный обзор. Вращайте мышью. Колесо мыши вернёт к сценарию.';
+
+      const eyebrow = dom.orbitPanel.querySelector('.chapter__eyebrow');
+      const title = dom.orbitPanel.querySelector('.story-title');
+      const meta = dom.orbitPanel.querySelector('.orbit-panel__meta');
+      if (!reducedMotion) {
+        gsap.killTweensOf([eyebrow, title, meta]);
+        gsap.timeline({ defaults: { ease: 'power3.out' } })
+          .fromTo(eyebrow, { autoAlpha: 0, y: 12, filter: 'blur(6px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 0.42 }, 0)
+          .fromTo(title, { autoAlpha: 0, yPercent: 36, filter: 'blur(10px)' }, { autoAlpha: 1, yPercent: 0, filter: 'blur(0px)', duration: 0.72 }, 0.03)
+          .fromTo(meta, { autoAlpha: 0, y: 11 }, { autoAlpha: 1, y: 0, duration: 0.55 }, 0.18);
+      }
+    }
+
+    function restoreStorySlate() {
+      if (!orbitSlateActive) return;
+      orbitSlateActive = false;
+      activeShot = -1; // forces the storyboard slate and rail to repaint
+      updateStoryUI(scrollProgress);
+    }
+
+    function captureOrbitPose() {
+      // Start from the pose currently on screen, so grabbing never produces a jump.
+      const p = camera.position;
+      const vx = p.x - INSPECT_PIVOT.x;
+      const vy = p.y - INSPECT_PIVOT.y;
+      const vz = p.z - INSPECT_PIVOT.z;
+      const distance = Math.sqrt(vx * vx + vy * vy + vz * vz) || 1;
+      const az = Math.atan2(vx, vz);
+      const el = Math.asin(clamp(vy / distance, -1, 1));
+      const response = aspectResponse();
+      const minRadius = MIN_ORBIT_RADIUS * response.radiusScale;
+
+      orbit.baseAz = az;
+      orbit.radius = Math.max(distance, minRadius);
+      // Close-ups are pulled back to a full-car inspection orbit at the same
+      // azimuth, at a flattering low studio elevation.
+      orbit.baseEl = distance >= minRadius * 0.94 ? clamp(el, -0.06, 1.25) : 0.125;
+
+      const floorEl = Math.asin(clamp((ORBIT_FLOOR_CLEARANCE - INSPECT_PIVOT.y) / orbit.radius, -1, 1));
+      orbit.minPitch = floorEl - orbit.baseEl;
+      orbit.maxPitch = ORBIT_MAX_ELEVATION - orbit.baseEl;
+      orbit.yaw = orbit.targetYaw = 0;
+      orbit.pitch = orbit.targetPitch = 0;
+      orbit.velYaw = orbit.velPitch = 0;
+      orbit.weight = 0;
+      orbit.storyAtEngage = story.target;
+      orbit.active = true;
+      orbit.returning = false;
+    }
+
+    function beginOrbit(event) {
+      if (event.button !== 2 || event.pointerType === 'touch' || !appReady) return;
+      event.preventDefault();
+
+      // A fresh grab right as a previous return finishes should recapture.
+      if (orbit.active && orbit.returning && orbit.weight < 0.12) {
+        orbit.active = false;
+        orbit.weight = 0;
+        orbit.returning = false;
+      }
+      if (!orbit.active) captureOrbitPose();
+
+      orbit.dragging = true;
+      orbit.returning = false;
+      orbit.pointerId = event.pointerId;
+      orbit.lastX = event.clientX;
+      orbit.lastY = event.clientY;
+      orbit.lastMoveTime = performance.now();
+      orbit.targetYaw = orbit.yaw;
+      orbit.targetPitch = orbit.pitch;
+      orbit.velYaw = orbit.velPitch = 0;
+      orbit.storyAtEngage = story.target;
+      try { dom.canvas.setPointerCapture(event.pointerId); } catch (error) { /* pointer capture is an enhancement */ }
+      showOrbitSlate();
+      syncOrbitUI();
+    }
+
+    function moveOrbit(event) {
+      if (!orbit.dragging || event.pointerId !== orbit.pointerId) return;
+      event.preventDefault();
+      const now = performance.now();
+      const dt = Math.max((now - orbit.lastMoveTime) / 1000, 1 / 240);
+      const dx = event.clientX - orbit.lastX;
+      const dy = event.clientY - orbit.lastY;
+      orbit.lastX = event.clientX;
+      orbit.lastY = event.clientY;
+      orbit.lastMoveTime = now;
+      if (dx === 0 && dy === 0) return;
+
+      // Dragging the body right turns its nose right (camera orbits left).
+      // Dragging down raises the camera and shows the roof.
+      const sensitivity = 0.85 * (Math.PI * 2) / Math.max(760, window.innerHeight);
+      const nextYaw = orbit.targetYaw - dx * sensitivity;
+      const rawPitch = orbit.targetPitch + dy * sensitivity;
+      const nextPitch = clamp(rawPitch, orbit.minPitch, orbit.maxPitch);
+
+      if (dt < 0.22) {
+        const velYaw = clamp((nextYaw - orbit.targetYaw) / dt, -4.4, 4.4);
+        const velPitch = clamp((nextPitch - orbit.targetPitch) / dt, -2.4, 2.4);
+        orbit.velYaw = lerp(orbit.velYaw, velYaw, 0.36);
+        orbit.velPitch = nextPitch === rawPitch ? lerp(orbit.velPitch, velPitch, 0.36) : 0;
+      }
+      orbit.targetYaw = nextYaw;
+      orbit.targetPitch = nextPitch;
+    }
+
+    function endOrbitDrag(event) {
+      if (!orbit.dragging) return;
+      if (event && event.pointerId !== undefined && orbit.pointerId !== null && event.pointerId !== orbit.pointerId) return;
+      orbit.dragging = false;
+      // Releasing after holding still should stop right there, not fling.
+      if (reducedMotion || performance.now() - orbit.lastMoveTime > 110) {
+        orbit.velYaw = orbit.velPitch = 0;
+      }
+      const id = orbit.pointerId;
+      orbit.pointerId = null;
+      if (id !== null) {
+        try { dom.canvas.releasePointerCapture(id); } catch (error) { /* already released */ }
+      }
+      syncOrbitUI();
+    }
+
+    function returnToStory() {
+      if (!orbit.active || orbit.returning) return;
+      orbit.returning = true;
+      orbit.dragging = false;
+      orbit.velYaw = orbit.velPitch = 0;
+      orbit.targetYaw = orbit.targetPitch = 0;
+      if (orbit.pointerId !== null) {
+        const id = orbit.pointerId;
+        orbit.pointerId = null;
+        try { dom.canvas.releasePointerCapture(id); } catch (error) { /* already released */ }
+      }
+      restoreStorySlate();
+      syncOrbitUI();
+    }
+
+    function updateOrbit(dt) {
+      if (!orbit.active) return;
+
+      if (orbit.returning) {
+        // Critical-damping feel: orientation and blend weight converge together.
+        const k = 1 - Math.exp(-dt * 6.4);
+        orbit.yaw += (0 - orbit.yaw) * k;
+        orbit.pitch += (0 - orbit.pitch) * k;
+        orbit.weight += (0 - orbit.weight) * k;
+        if (orbit.weight < 0.0025 && Math.abs(orbit.yaw) < 0.004 && Math.abs(orbit.pitch) < 0.004) {
+          orbit.active = false;
+          orbit.returning = false;
+          orbit.weight = 0;
+          orbit.yaw = orbit.pitch = orbit.targetYaw = orbit.targetPitch = 0;
+          orbit.velYaw = orbit.velPitch = 0;
+          syncOrbitUI();
+        }
+        return;
+      }
+
+      // Ramp the blend to the free-orbit pose. On exterior views the start and
+      // end positions are identical, so this only re-centres the pivot softly.
+      orbit.weight += (1 - orbit.weight) * (1 - Math.exp(-dt * 5.8));
+
+      if (!orbit.dragging) {
+        if (!reducedMotion) {
+          orbit.targetYaw += orbit.velYaw * dt;
+          const rawPitch = orbit.targetPitch + orbit.velPitch * dt;
+          const nextPitch = clamp(rawPitch, orbit.minPitch, orbit.maxPitch);
+          if (nextPitch !== rawPitch) orbit.velPitch = 0;
+          orbit.targetPitch = nextPitch;
+          const friction = Math.exp(-dt * ORBIT_FRICTION);
+          orbit.velYaw *= friction;
+          orbit.velPitch *= friction;
+          if (Math.abs(orbit.velYaw) < 0.002) orbit.velYaw = 0;
+          if (Math.abs(orbit.velPitch) < 0.002) orbit.velPitch = 0;
+        } else {
+          orbit.velYaw = orbit.velPitch = 0;
+        }
+      }
+
+      // A short follow filter removes pointer-event jitter while staying glued
+      // to the hand. During inertia the target itself is already damped.
+      const follow = 1 - Math.exp(-dt * (orbit.dragging ? 25 : 21));
+      orbit.yaw += (orbit.targetYaw - orbit.yaw) * follow;
+      orbit.pitch += (orbit.targetPitch - orbit.pitch) * follow;
+    }
+
+    dom.canvas.addEventListener('pointerdown', beginOrbit);
+    dom.canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+    window.addEventListener('pointermove', moveOrbit, { passive: false });
+    window.addEventListener('pointerup', endOrbitDrag);
+    window.addEventListener('pointercancel', endOrbitDrag);
+    dom.canvas.addEventListener('lostpointercapture', () => { if (orbit.dragging) endOrbitDrag(); });
+    window.addEventListener('blur', () => { if (orbit.dragging) { orbit.velYaw = orbit.velPitch = 0; endOrbitDrag(); } });
+    window.addEventListener('wheel', () => { if (orbit.active && !orbit.dragging) returnToStory(); }, { passive: true });
+    window.addEventListener('keydown', (event) => {
+      if (!orbit.active || orbit.dragging) return;
+      if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(event.key)) returnToStory();
+    });
+
+    /* ───────────────────────── Pointer + responsive camera ───────────────────────── */
+
+    const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+    window.addEventListener('pointermove', (event) => {
+      if (event.pointerType === 'touch') return;
+      pointer.tx = clamp((event.clientX / window.innerWidth) * 2 - 1, -1, 1);
+      pointer.ty = clamp((event.clientY / window.innerHeight) * 2 - 1, -1, 1);
+    }, { passive: true });
+    document.documentElement.addEventListener('pointerleave', () => { pointer.tx = 0; pointer.ty = 0; });
+
+    // On portrait screens the vertical FOV sees a narrower slice of the world.
+    // Widen the lens and pull back a touch so the whole car still fits.
+    function aspectResponse() {
+      const aspect = window.innerWidth / window.innerHeight;
+      if (aspect >= 1.42) return { fovBoost: 0, radiusScale: 1, shiftX: 0 };
+      const t = clamp((1.42 - aspect) / (1.42 - 0.48), 0, 1);
+      return {
+        fovBoost: lerp(0, 21, t),
+        radiusScale: lerp(1, 1.36, t),
+        shiftX: lerp(0, -0.025, t)
+      };
+    }
+
+    const camPos = new THREE.Vector3();
+    const camTarget = new THREE.Vector3();
+    const camRight = new THREE.Vector3();
+    const freePos = new THREE.Vector3();
+    const clock = new THREE.Clock();
+    let elapsed = 0;
+
+    function renderFrame(delta = 0.016) {
+      const dt = Math.max(0.0001, delta);
+      elapsed += delta;
+
+      /* 1 — Cinematic scroll damping.
+         ScrollTrigger reports the raw page position; story.value chases it
+         exponentially, then drives the GSAP timeline frame by frame. */
+      if (masterTimeline) {
+        const before = story.value;
+        if (reducedMotion) {
+          story.value = story.target;
+        } else {
+          const k = 1 - Math.exp(-dt * SCROLL_DAMPING);
+          story.value += (story.target - story.value) * k;
+          if (Math.abs(story.target - story.value) < 0.000035) story.value = story.target;
+        }
+        story.value = clamp(story.value, 0, 1);
+        // At rest, do zero GSAP / DOM work: the render loop stays as light as before.
+        if (Math.abs(story.value - before) > 0.0000001) {
+          masterTimeline.progress(story.value);
+          scrollProgress = story.value;
+          if (appReady) updateStoryUI(story.value);
+        }
+      }
+
+      /* 2 — Manual right-drag orbit + momentum + return-to-story blending. */
+      updateOrbit(dt);
+
+      pointer.x += (pointer.tx - pointer.x) * clamp(delta * 2.2, 0, 1);
+      pointer.y += (pointer.ty - pointer.y) * clamp(delta * 2.2, 0, 1);
+
+      const response = aspectResponse();
+      const radius = rig.radius * response.radiusScale;
+      let fov = rig.fov + response.fovBoost;
+      const breath = reducedMotion ? 0 : 1;
+
+      // Pointer parallax is scaled to how close the camera is, so the cabin push-in
+      // doesn't swing the lens through a window frame.
+      const nearFactor = clamp(rig.radius / 10, 0.14, 1.0);
+      const px = pointer.x * breath;
+      const py = pointer.y * breath;
+      const swayTheta = rig.theta + px * 0.018 * nearFactor + Math.sin(elapsed * 0.17) * 0.0018 * breath * nearFactor;
+      const radiusFloat = radius + Math.sin(elapsed * 0.24) * 0.035 * breath * (0.25 + nearFactor);
+      const heightFloat = rig.height + Math.sin(elapsed * 0.33 + 1.0) * 0.018 * breath * nearFactor;
+
+      camRight.set(Math.cos(swayTheta), 0, -Math.sin(swayTheta));
+
+      camPos.set(
+        rig.tx + radiusFloat * Math.sin(swayTheta),
+        heightFloat + (-py * 0.10 * nearFactor),
+        rig.tz + radiusFloat * Math.cos(swayTheta)
+      );
+      camPos.addScaledVector(camRight, px * 0.08 * nearFactor);
+
+      camTarget.set(rig.tx + px * 0.025 * nearFactor, rig.ty - py * 0.035 * nearFactor, rig.tz);
+
+      /* 3 — Free inspection orbit. It is blended over the storyboard pose with
+         a smoothstep weight, so leaving the cabin or handing control back to
+         scroll is a camera move, never a cut. */
+      const orbitMix = orbit.active ? smoothstep(orbit.weight) : 0;
+      if (orbitMix > 0.00001) {
+        const az = orbit.baseAz + orbit.yaw;
+        const elev = clamp(orbit.baseEl + orbit.pitch, -1.48, ORBIT_MAX_ELEVATION);
+        const ce = Math.cos(elev);
+        const se = Math.sin(elev);
+        freePos.set(
+          INSPECT_PIVOT.x + orbit.radius * ce * Math.sin(az),
+          INSPECT_PIVOT.y + orbit.radius * se,
+          INSPECT_PIVOT.z + orbit.radius * ce * Math.cos(az)
+        );
+        camPos.lerp(freePos, orbitMix);
+        camTarget.lerp(INSPECT_PIVOT, orbitMix);
+        fov = lerp(fov, 32 + response.fovBoost, orbitMix);
+      }
+
+      camera.position.copy(camPos);
+      camera.up.set(0, 1, 0);
+      camera.lookAt(camTarget);
+      camera.rotateZ((rig.roll + px * 0.003 * nearFactor) * (1 - orbitMix));
+      camera.fov = fov;
+      // Small horizontal optical shift keeps the car away from the chapter slate on tall screens.
+      if (Math.abs(response.shiftX) > 0.0001) {
+        camera.setViewOffset(window.innerWidth, window.innerHeight, -response.shiftX * window.innerWidth, 0, window.innerWidth, window.innerHeight);
+      } else if (camera.view && camera.view.enabled) {
+        camera.clearViewOffset();
+      }
+      camera.updateProjectionMatrix();
+
+      // Dynamic lens/lighting response tied to the GSAP-driven rig.
+      // A free inspection view always looks like the warm showroom exterior.
+      renderer.toneMappingExposure = lerp(rig.exposure, 1.075, orbitMix);
+      const glassFactor = lerp(rig.glass, 1, orbitMix);
+      for (const material of clearGlass) {
+        material.opacity = lerp(0.036, 0.21, clamp(glassFactor, 0, 1));
+      }
+      const interiorOn = clamp(rig.interior, 0, 1) * (1 - orbitMix);
+      lights.cabinWarm.intensity = interiorOn * 4.2;
+      lights.cabinCool.intensity = interiorOn * 1.15;
+      floorMaterial.envMapIntensity = 0.6;
+
+      // Backdrop monogram gently reacts to depth and pointer (DOM is behind the transparent canvas).
+      const depth = clamp(rig.radius / 11.5, 0.08, 1.05);
+      dom.word.style.setProperty('--word-scale', String(lerp(1.08, 1.0, clamp(rig.radius / 10, 0, 1)) + Math.abs(pointer.x) * 0.004));
+      dom.word.style.setProperty('--word-x', `${(-pointer.x * 16).toFixed(2)}px`);
+      dom.word.style.setProperty('--word-y', `${(pointer.y * 9 - (1 - depth) * 10).toFixed(2)}px`);
+      dom.word.style.opacity = String(lerp(0.95, 0.72, clamp(rig.radius / 9, 0, 1)));
+
+      // Dust drifts almost imperceptibly, as if caught in the studio beam.
+      if (dust) {
+        const arr = dust.geometry.attributes.position.array;
+        const base = dust.userData.base;
+        const seeds = dust.userData.seeds;
+        for (let i = 0; i < seeds.length; i++) {
+          arr[i * 3 + 0] = base[i * 3 + 0] + Math.sin(elapsed * 0.11 + seeds[i]) * 0.22;
+          arr[i * 3 + 1] = base[i * 3 + 1] + Math.sin(elapsed * 0.17 + seeds[i] * 1.7) * 0.16;
+          arr[i * 3 + 2] = base[i * 3 + 2] + Math.cos(elapsed * 0.09 + seeds[i]) * 0.24;
+        }
+        dust.geometry.attributes.position.needsUpdate = true;
+        dust.rotation.y = Math.sin(elapsed * 0.035) * 0.025;
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    /* ───────────────────────── Main loop ───────────────────────── */
+
+    let lastTime = performance.now();
+    let frameCounter = 0;
+    let fpsAccumulator = 0;
+    let fpsShown = 0;
+    let lastDebugUpdate = 0;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const delta = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+      if (document.hidden) return;
+      renderFrame(delta);
+      frameCounter++;
+      fpsAccumulator += delta;
+      if (fpsAccumulator >= 0.5) {
+        fpsShown = Math.round(frameCounter / fpsAccumulator);
+        frameCounter = 0;
+        fpsAccumulator = 0;
+      }
+      if (DEBUG && now - lastDebugUpdate > 120) {
+        lastDebugUpdate = now;
+        const pos = camera.position;
+        dom.debug.textContent = [
+          `status     ${appReady ? 'READY' : 'loading'}`,
+          `shot       ${String(Math.max(0, activeShot) + 1).padStart(2, '0')} · ${SHOTS[Math.max(0, activeShot)].section}   p=${scrollProgress.toFixed(3)}`,
+          `scroll     value=${story.value.toFixed(3)}  target=${story.target.toFixed(3)}`,
+          `camera     θ=${rig.theta.toFixed(2)} rad  r=${rig.radius.toFixed(2)}  fov=${camera.fov.toFixed(1)}`,
+          `position   ${pos.x.toFixed(2)}, ${pos.y.toFixed(2)}, ${pos.z.toFixed(2)}`,
+          `target     ${rig.tx.toFixed(2)}, ${rig.ty.toFixed(2)}, ${rig.tz.toFixed(2)}`,
+          `orbit      ${orbit.active ? (orbit.dragging ? 'DRAG' : orbit.returning ? 'RETURN' : 'FREE') : 'idle'}  mix=${orbit.weight.toFixed(2)}  yaw=${orbit.yaw.toFixed(2)} pitch=${orbit.pitch.toFixed(2)}`,
+          `model      ${modelInfo ? modelInfo.meshCount + ' meshes · ' + modelInfo.triangles.toLocaleString('en-US') + ' tris · ' + modelInfo.interiorCount + ' cabin parts' : '—'}`,
+          `renderer   ${renderer.info.render.calls} calls · ${Math.round(renderer.info.render.triangles).toLocaleString('en-US')} tris · ${fpsShown} fps`
+        ].join('\n');
+      }
+    }
+    requestAnimationFrame(animate);
+
+    /* ───────────────────────── Resize & lifecycle ───────────────────────── */
+
+    let resizeTimer = 0;
+    let lastViewport = { w: window.innerWidth, h: window.innerHeight };
+
+    window.addEventListener('resize', () => {
+      const w = window.innerWidth, h = window.innerHeight;
+      if (w === lastViewport.w && h === lastViewport.h) return;
+      lastViewport = { w, h };
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_DPR));
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        if (appReady) ScrollTrigger.refresh();
+      }, 140);
+    }, { passive: true });
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => { if (appReady) ScrollTrigger.refresh(); });
+    }
+
+    // A tiny public handle for checking the scene in DevTools (not needed for production).
+    window.__LX__ = {
+      get ready() { return appReady; },
+      get info() { return modelInfo; },
+      get progress() { return scrollProgress; },
+      get scrollTarget() { return story.target; },
+      get shot() { return SHOTS[Math.max(0, activeShot)]; },
+      get rig() { return { ...rig }; },
+      get orbit() { return { ...orbit }; },
+      get rendererInfo() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }; },
+      get camera() { return camera; },
+      get model() { return scene.getObjectByName('Lexus_LX_Studio_Pivot'); },
+      get timeline() { return masterTimeline; },
+      get trigger() { return showroomTrigger; }
+    };
+  </script>
+</body>
+</html>
