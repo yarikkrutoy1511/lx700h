@@ -671,6 +671,135 @@
     .story-title--statement .statement-strong { font-weight: 800; color: #fffaf0; letter-spacing: -0.035em; }
     .story-title--statement .statement-medium { font-weight: 600; color: #fdf8ef; }
 
+    /* ── Pneumatic suspension control · shown only in «Проходимость» ───── */
+
+    .suspension {
+      width: min(468px, 100%);
+      margin-top: clamp(18px, 2.8vh, 30px);
+      pointer-events: none;
+      will-change: transform, opacity, filter;
+    }
+
+    .suspension__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 12px;
+      color: var(--gold);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      line-height: 1.4;
+      text-transform: uppercase;
+    }
+
+    .suspension__label { display: inline-flex; align-items: center; gap: 9px; white-space: nowrap; }
+
+    .suspension__label::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border: 1px solid rgba(240, 197, 145, 0.88);
+      border-radius: 50%;
+      box-shadow: 0 0 11px rgba(227, 178, 126, 0.34);
+    }
+
+    .suspension__status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: rgba(250, 237, 219, 0.82);
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      white-space: nowrap;
+    }
+
+    .suspension__led {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 9px rgba(227, 178, 126, 0.78);
+      transition: opacity 0.3s ease;
+    }
+
+    .suspension__status.is-moving .suspension__led { animation: ride-led 0.62s ease-in-out infinite alternate; }
+
+    @keyframes ride-led {
+      from { opacity: 0.38; transform: scale(0.72); }
+      to   { opacity: 1; transform: scale(1.24); }
+    }
+
+    .suspension__buttons { display: flex; align-items: center; gap: 8px; }
+
+    .ride-btn {
+      pointer-events: auto;
+      flex: 1 1 0;
+      min-width: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 10px 12px;
+      border: 1px solid rgba(243, 232, 216, 0.2);
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(34, 28, 23, 0.64), rgba(12, 10, 8, 0.55));
+      -webkit-backdrop-filter: blur(9px);
+      backdrop-filter: blur(9px);
+      color: rgba(250, 242, 231, 0.76);
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.045em;
+      line-height: 1.2;
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.32s var(--ease-out), color 0.3s ease, border-color 0.3s ease, background 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .ride-btn__sign {
+      display: inline-block;
+      width: 1em;
+      color: #e8bb89;
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1;
+      text-align: center;
+      transition: color 0.3s ease, transform 0.32s var(--ease-out);
+    }
+
+    .ride-btn:hover {
+      border-color: rgba(233, 188, 139, 0.62);
+      color: #fffaf1;
+      transform: translateY(-1px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+    .ride-btn:hover .ride-btn__sign { transform: translateY(-1px); }
+
+    .ride-btn:active { transform: translateY(0) scale(0.98); }
+
+    .ride-btn:focus-visible {
+      outline: 2px solid #f1c895;
+      outline-offset: 3px;
+    }
+
+    .ride-btn.is-active {
+      border-color: #f8dbb8;
+      background: linear-gradient(135deg, #f6d7af 0%, #e2af76 50%, #c98e55 100%);
+      color: #21140b;
+      font-weight: 700;
+      box-shadow: 0 8px 26px rgba(214, 151, 88, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.52);
+    }
+    .ride-btn.is-active .ride-btn__sign { color: #2a190d; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .suspension__status.is-moving .suspension__led { animation: none; }
+    }
+
     /* ── Free-orbit interlude (right mouse button) ─────────────────────── */
 
     .story-panel--orbit { width: min(760px, 68vw); }
@@ -1095,6 +1224,12 @@
         font-size: clamp(1.64rem, 6.65vw, 3rem);
         line-height: 1.1;
       }
+      .suspension { width: min(360px, 100%); margin-top: 15px; }
+      .suspension__head { margin-bottom: 9px; font-size: 8px; letter-spacing: 0.15em; }
+      .suspension__status { letter-spacing: 0.09em; }
+      .suspension__buttons { gap: 6px; }
+      .ride-btn { min-height: 36px; padding: 8px 7px; gap: 5px; font-size: 9px; letter-spacing: 0.025em; }
+      .ride-btn__sign { font-size: 11px; }
       .story-panel--orbit .story-title { font-size: clamp(2.2rem, 8.6vw, 3.5rem); }
       .orbit-panel__meta { margin-top: 14px; font-size: 8px; letter-spacing: 0.11em; }
 
@@ -1124,6 +1259,9 @@
         font-size: clamp(1.8rem, 2.88vw, 2.6rem);
         line-height: 1.055;
       }
+      .suspension { margin-top: 13px; }
+      .suspension__head { margin-bottom: 8px; font-size: 8px; }
+      .ride-btn { min-height: 34px; padding: 7px 10px; font-size: 9.5px; }
       .story-panel--orbit .story-title { font-size: clamp(2.4rem, 4.1vw, 3.7rem); }
       .scroll-cue { bottom: 18px; }
       .scroll-cue__track { height: 30px; }
@@ -1233,6 +1371,20 @@
           <span class="story-line"><span class="story-line__inner">и <span class="statement-strong">пневмоподвеска</span></span></span>
           <span class="story-line"><span class="story-line__inner statement-medium">для любых дорог</span></span>
         </h2>
+        <div class="suspension" data-reveal role="group" aria-label="Настройка высоты пневмоподвески">
+          <div class="suspension__head">
+            <span class="suspension__label">Пневмоподвеска</span>
+            <span class="suspension__status" id="rideStatusWrap">
+              <span class="suspension__led" aria-hidden="true"></span>
+              <span id="rideStatus">Стандарт</span>
+            </span>
+          </div>
+          <div class="suspension__buttons">
+            <button class="ride-btn" type="button" data-ride="low" aria-pressed="false"><span class="ride-btn__sign" aria-hidden="true">↓</span><span>Низкая</span></button>
+            <button class="ride-btn is-active" type="button" data-ride="standard" aria-pressed="true"><span class="ride-btn__sign" aria-hidden="true">•</span><span>Стандарт</span></button>
+            <button class="ride-btn" type="button" data-ride="high" aria-pressed="false"><span class="ride-btn__sign" aria-hidden="true">↑</span><span>Высокая</span></button>
+          </div>
+        </div>
       </article>
 
       <!-- 04 · INTERIOR -->
@@ -1374,6 +1526,9 @@
       rail: $$('.rail__item'),
       word: $('#backdropWord'),
       orbitTipText: $('#orbitTipText'),
+      rideButtons: $$('.ride-btn'),
+      rideStatus: $('#rideStatus'),
+      rideStatusWrap: $('#rideStatusWrap'),
       debug: $('#debug')
     };
 
@@ -1679,6 +1834,8 @@
     let masterTimeline = null;
     let showroomTrigger = null;
     const clearGlass = [];
+    let carPivot = null;   // sprung mass: body, cabin, glass — everything except wheels
+    let wheelPivot = null; // unsprung wheels stay on the studio floor
     const panelTimelines = [];
     const panelCountUps = [];
     // Rail-click transitions fly directly from the current pose to the chosen
@@ -1692,6 +1849,21 @@
       targetProgress: 0,
       pendingScroll: null,
       duration: 1.5
+    };
+    // Active Height Control demo. Values are offsets in studio units applied to
+    // the sprung body only; the four wheels remain grounded.
+    const RIDE_MODES = {
+      low:      { value: -0.11,  label: 'Низкая посадка' },
+      standard: { value:  0.0,   label: 'Стандарт' },
+      high:     { value:  0.22,  label: 'Высокий клиренс' }
+    };
+    const ride = {
+      value: 0,
+      mode: 'standard',
+      demoTimeline: null,
+      tween: null,
+      demoCount: 0,
+      leaving: false
     };
 
     /* ───────────────────────── Loading the supplied GLB ───────────────────────── */
@@ -1765,6 +1937,7 @@
       /* Inspect materials and parts — preserve the glTF author's look,
          add only lighting-friendly emissive boosts and controllable glass. */
       const uniqueMaterials = new Map();
+      const wheelParts = [];
       let meshCount = 0;
       let triangles = 0;
       let interiorCount = 0;
@@ -1775,6 +1948,8 @@
       model.traverse((obj) => {
         if (!obj.isMesh) return;
         meshCount++;
+        // Four wheel assemblies authored in the GLB: rims, tires, hubs, discs.
+        if (/LZ_4(?:_|$)/.test(obj.name || '')) wheelParts.push(obj);
         const material = obj.material;
         if (!material) return;
         const geometry = obj.geometry;
@@ -1856,11 +2031,27 @@
         }
       }
 
+      /* Air-suspension rig, built from the model's own parts (no new geometry):
+         detach the four wheel assemblies while preserving their world matrices.
+         car (body + cabin) can now rise and fall above stationary wheels. */
+      if (wheelParts.length) {
+        const wheelRoot = new THREE.Group();
+        wheelRoot.name = 'LX_Unsprung_Wheels';
+        scene.add(wheelRoot);
+        wheelRoot.updateMatrixWorld(true);
+        for (const wheel of wheelParts) wheelRoot.attach(wheel);
+        wheelPivot = wheelRoot;
+      }
+      carPivot = car;
+      carPivot.position.y = ride.value;
+      car.updateMatrixWorld(true);
+
       modelInfo = {
         meshCount,
         triangles: Math.round(triangles),
         materialCount: uniqueMaterials.size,
         interiorCount,
+        wheelParts: wheelParts.length,
         rawSize: rawSize.toArray().map((n) => +n.toFixed(4)),
         finalSize: finalSize.toArray().map((n) => +n.toFixed(2)),
         animations: gltf.animations ? gltf.animations.length : 0
@@ -2153,6 +2344,9 @@
           item.classList.toggle('is-active', active);
           if (active) item.setAttribute('aria-current', 'true'); else item.removeAttribute('aria-current');
         });
+
+        // Capability beat owns the interactive air-suspension demonstration.
+        if (index === 2) playRideDemo(); else resetRideForStoryLeave();
       }
 
       // Scrub this beat's text timeline with the smoothed camera progress.
@@ -2222,6 +2416,7 @@
 
     function showOrbitSlate() {
       if (orbitSlateActive) return;
+      if (ride.demoTimeline) resetRideForStoryLeave();
       orbitSlateActive = true;
       setActivePanel('orbit');
       dom.rail.forEach((item) => { item.classList.remove('is-active'); item.removeAttribute('aria-current'); });
@@ -2494,6 +2689,7 @@
       const fromIndex = Math.max(0, activeShot);
       stopJumpAnimation();
       cancelOrbitForJump();
+      if (fromIndex === 2 && targetIndex !== 2) resetRideForStoryLeave();
 
       // Remember where we are. masterTimeline.progress() temporarily visits
       // the chosen pose so we can read its exact rig values, then we restore
@@ -2566,6 +2762,137 @@
       if (targetIndex < 0) return;
       startShotJump(targetIndex, clamp(GOTO[key] ?? 0, 0, 1));
     }
+
+    /* ───────────────────────── Pneumatic suspension · Active Height Control ─────────────────────────
+       Only the sprung body (carPivot) moves. The model's four wheel assemblies
+       were detached into wheelPivot at load time, so tires stay planted on the
+       studio floor while the body rises and lowers above them. The shadow map
+       is re-baked only on frames where the height changes.
+       ─────────────────────────────────────────────────────────────────────────────────────────────── */
+
+    function paintRideHeight() {
+      if (!carPivot) return;
+      carPivot.position.y = ride.value;
+      renderer.shadowMap.needsUpdate = true;
+    }
+
+    function updateRideUI(mode) {
+      const config = RIDE_MODES[mode] || RIDE_MODES.standard;
+      dom.rideButtons.forEach((button) => {
+        const active = button.dataset.ride === mode;
+        button.classList.toggle('is-active', active);
+        button.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+      dom.rideStatus.textContent = config.label;
+    }
+
+    function stopRideAnimations() {
+      if (ride.demoTimeline) { ride.demoTimeline.kill(); ride.demoTimeline = null; }
+      if (ride.tween) { ride.tween.kill(); ride.tween = null; }
+      dom.rideStatusWrap.classList.remove('is-moving');
+    }
+
+    function setRideHeight(mode, { duration = 1.4, fromDemo = false } = {}) {
+      const config = RIDE_MODES[mode];
+      if (!config) return;
+      if (!fromDemo) {
+        stopRideAnimations();
+        ride.demoTimeline = null;
+        ride.leaving = false;
+      }
+      ride.mode = mode;
+      updateRideUI(mode);
+      if (!carPivot) return;
+
+      if (reducedMotion || !appReady) {
+        ride.value = config.value;
+        paintRideHeight();
+        dom.rideStatusWrap.classList.remove('is-moving');
+        return;
+      }
+
+      const delta = config.value - ride.value;
+      if (Math.abs(delta) > 0.001) dom.rideStatus.textContent = delta > 0 ? 'Поднимаем…' : 'Опускаем…';
+      dom.rideStatusWrap.classList.add('is-moving');
+      ride.tween = gsap.to(ride, {
+        value: config.value,
+        duration,
+        ease: 'power3.inOut',
+        onUpdate: paintRideHeight,
+        onComplete: () => {
+          ride.value = config.value;
+          paintRideHeight();
+          ride.tween = null;
+          ride.leaving = false;
+          dom.rideStatusWrap.classList.remove('is-moving');
+          updateRideUI(mode);
+        }
+      });
+    }
+
+    function playRideDemo() {
+      if (!carPivot) return;
+      stopRideAnimations();
+      ride.leaving = false;
+      if (reducedMotion) {
+        ride.value = 0;
+        ride.mode = 'standard';
+        updateRideUI('standard');
+        paintRideHeight();
+        return;
+      }
+
+      ride.demoCount += 1;
+      updateRideUI('high');
+      ride.mode = 'high';
+      dom.rideStatus.textContent = 'Поднимаем…';
+      dom.rideStatusWrap.classList.add('is-moving');
+
+      // One short self-running showcase on arrival: rise → off-road clearance
+      // → low access height → back to standard. Any click interrupts it.
+      const tl = gsap.timeline({
+        delay: 0.55,
+        defaults: { ease: 'power3.inOut' },
+        onUpdate: paintRideHeight,
+        onComplete: () => {
+          ride.value = 0;
+          ride.mode = 'standard';
+          ride.demoTimeline = null;
+          dom.rideStatusWrap.classList.remove('is-moving');
+          updateRideUI('standard');
+          paintRideHeight();
+        }
+      });
+      ride.demoTimeline = tl;
+      tl.to(ride, { value: RIDE_MODES.high.value, duration: 1.4 }, 0)
+        .call(() => { dom.rideStatus.textContent = RIDE_MODES.high.label; }, null, 1.4)
+        .to({}, { duration: 0.55 }, 1.4)
+        .call(() => { ride.mode = 'low'; updateRideUI('low'); dom.rideStatus.textContent = 'Опускаем…'; }, null, 1.95)
+        .to(ride, { value: RIDE_MODES.low.value, duration: 1.45 }, 1.95)
+        .call(() => { dom.rideStatus.textContent = RIDE_MODES.low.label; }, null, 3.4)
+        .to({}, { duration: 0.35 }, 3.4)
+        .call(() => { ride.mode = 'standard'; updateRideUI('standard'); dom.rideStatus.textContent = 'Возвращаем…'; }, null, 3.75)
+        .to(ride, { value: RIDE_MODES.standard.value, duration: 1.2 }, 3.75);
+    }
+
+    function resetRideForStoryLeave() {
+      if (!carPivot || ride.leaving) return;
+      const isMoving = Boolean(ride.demoTimeline || ride.tween);
+      const displaced = Math.abs(ride.value) > 0.0005 || ride.mode !== 'standard';
+      if (!isMoving && !displaced) return;
+      stopRideAnimations();
+      ride.leaving = true;
+      setRideHeight('standard', { duration: 1.05, fromDemo: false });
+      ride.leaving = true; // keep repeated panel updates from restarting the return
+    }
+
+    dom.rideButtons.forEach((button) => {
+      button.addEventListener('click', () => {
+        if (ride.demoTimeline) stopRideAnimations();
+        ride.demoTimeline = null;
+        setRideHeight(button.dataset.ride, { duration: 1.4 });
+      });
+    });
 
     /* ───────────────────────── Pointer + responsive camera ───────────────────────── */
 
@@ -2758,7 +3085,8 @@
           `target     ${rig.tx.toFixed(2)}, ${rig.ty.toFixed(2)}, ${rig.tz.toFixed(2)}`,
           `orbit      ${orbit.active ? (orbit.dragging ? 'DRAG' : orbit.returning ? 'RETURN' : 'FREE') : 'idle'}  mix=${orbit.weight.toFixed(2)}  yaw=${orbit.yaw.toFixed(2)} pitch=${orbit.pitch.toFixed(2)}`,
           `model      ${modelInfo ? modelInfo.meshCount + ' meshes · ' + modelInfo.triangles.toLocaleString('en-US') + ' tris · ' + modelInfo.interiorCount + ' cabin parts' : '—'}`,
-          `renderer   ${renderer.info.render.calls} calls · ${Math.round(renderer.info.render.triangles).toLocaleString('en-US')} tris · ${fpsShown} fps`
+          `renderer   ${renderer.info.render.calls} calls · ${Math.round(renderer.info.render.triangles).toLocaleString('en-US')} tris · ${fpsShown} fps`,
+          `ride       mode=${ride.mode}  bodyY=${ride.value.toFixed(3)}  wheels=${modelInfo ? modelInfo.wheelParts : 0}  demo=${ride.demoTimeline ? 'running' : 'idle'}`
         ].join('\n');
       }
     }
@@ -2797,6 +3125,7 @@
       get rig() { return { ...rig }; },
       get orbit() { return { ...orbit }; },
       get flight() { return { active: jump.active, target: jump.targetIndex, progress: jump.targetProgress }; },
+      get ride() { return { value: ride.value, mode: ride.mode, bodyY: carPivot ? carPivot.position.y : null, wheelCount: wheelPivot ? wheelPivot.children.length : 0 }; },
       get rendererInfo() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }; },
       get camera() { return camera; },
       get model() { return scene.getObjectByName('Lexus_LX_Studio_Pivot'); },
